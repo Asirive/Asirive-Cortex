@@ -25,8 +25,30 @@ class FakeSpeaker implements Speaker {
 
 class FakeLocation implements LocationSource {
   Point? at = Point(1.30, 103.80, 12, DateTime.now());
+  bool allowed = true;
+  int settingsOpened = 0;
   @override
   Future<Point?> current() async => at;
+  @override
+  Stream<Point> watch() => at == null ? Stream.error(const LocationOff('Location is switched off on this phone.', settings: true)) : Stream.value(at!);
+  @override
+  Future<bool> granted() async => allowed && at != null;
+  @override
+  Future<void> openSettings() async => settingsOpened++;
+}
+
+class FakePlaces implements Places {
+  final searched = <String>[];
+  List<Place> results = const [Place('Hawker Centre', 'Ang Mo Kio Ave 3, Singapore', 1.3035, 103.8020)];
+  Place? address = const Place('Blk 123 Ang Mo Kio Ave 3', 'Ang Mo Kio, Singapore', 1.30, 103.80);
+  @override
+  Future<List<Place>> search(String query, {Point? near}) async {
+    searched.add(query);
+    return results;
+  }
+
+  @override
+  Future<Place?> addressAt(Point p) async => address;
 }
 
 class FakeOwnerCheck implements OwnerCheck {
@@ -235,6 +257,7 @@ class Harness {
             link: link,
             scanView: (c, onCode, torch) => TextButton(onPressed: () => onCode('https://app/companion?code=K7Q2XM9'), child: const Text('fake scan')),
             callEngine: () => engine,
+            places: places,
             links: linkSource,
             push: push),
         prefs: Prefs(this.store));
@@ -243,6 +266,7 @@ class Harness {
   final MemoryStore store;
   final speaker = FakeSpeaker();
   final location = FakeLocation();
+  final places = FakePlaces();
   final ownerCheck = FakeOwnerCheck();
   final opener = FakeOpener();
   final link = FakeLink();

@@ -12,6 +12,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'places.dart';
+export 'places.dart';
 import 'push.dart';
 
 /// Everything that touches the phone's hardware or OS sits behind one of these,
@@ -43,24 +45,78 @@ class TtsSpeaker implements Speaker {
   }
 }
 
+/// Thrown into [LocationSource.watch] when the phone will not give a position, with words to show the owner.
+class LocationOff implements Exception {
+  const LocationOff(this.message, {this.settings = false});
+  final String message;
+
+  /// True when only the phone settings can fix it (permission denied for good, or location switched off).
+  final bool settings;
+  @override
+  String toString() => message;
+}
+
 abstract class LocationSource {
   /// Current position, or null when permission is off or location is unavailable.
   Future<Point?> current();
+
+  /// Live positions while listened to. Asks for permission first; errors with [LocationOff] when it cannot.
+  Stream<Point> watch();
+
+  /// True when a position can be read without asking (permission already given and location on).
+  Future<bool> granted();
+
+  /// Opens this app's page in the phone settings.
+  Future<void> openSettings();
 }
 
 class GeoLocationSource implements LocationSource {
-  @override
-  Future<Point?> current() async {
+  static Point _pt(Position x) => Point(x.latitude, x.longitude, x.accuracy, x.timestamp);
+
+  Future<LocationOff?> _ready() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      return const LocationOff('Location is switched off on this phone. Turn it on, then try again.', settings: true);
+    }
     var p = await Geolocator.checkPermission();
     if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
-    if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return null;
+    if (p == LocationPermission.deniedForever) {
+      return const LocationOff('Cortex is not allowed to use your location. Allow it in the phone settings.', settings: true);
+    }
+    if (p == LocationPermission.denied) return const LocationOff('Location was not allowed. Press Try again to be asked again.');
+    return null;
+  }
+
+  @override
+  Future<Point?> current() async {
+    if (await _ready() != null) return null;
     try {
-      final x = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
-      return Point(x.latitude, x.longitude, x.accuracy, DateTime.now());
+      return _pt(await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15))));
     } on Exception {
       return null;
     }
+  }
+
+  @override
+  Stream<Point> watch() async* {
+    final off = await _ready();
+    if (off != null) throw off;
+    // The last known fix shows something at once; the live stream then takes over.
+    final last = await Geolocator.getLastKnownPosition();
+    if (last != null) yield _pt(last);
+    yield* Geolocator.getPositionStream(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 3)).map(_pt);
+  }
+
+  @override
+  Future<bool> granted() async {
+    if (!await Geolocator.isLocationServiceEnabled()) return false;
+    final p = await Geolocator.checkPermission();
+    return p == LocationPermission.always || p == LocationPermission.whileInUse;
+  }
+
+  @override
+  Future<void> openSettings() async {
+    await Geolocator.openAppSettings();
   }
 }
 
@@ -344,6 +400,7 @@ class Services {
     CallEngine Function()? callEngine,
     LinkSource? links,
     PushService? push,
+    Places? places,
   })  : speaker = speaker ?? TtsSpeaker(),
         location = location ?? GeoLocationSource(),
         ownerCheck = ownerCheck ?? DeviceOwnerCheck(),
@@ -352,7 +409,8 @@ class Services {
         scanView = scanView ?? realScanView,
         callEngine = callEngine ?? WebRtcEngine.new,
         links = links ?? AppLinkSource(),
-        push = push ?? FirebasePush();
+        push = push ?? FirebasePush(),
+        places = places ?? NominatimPlaces();
 
   final Speaker speaker;
   final LocationSource location;
@@ -363,4 +421,5 @@ class Services {
   final CallEngine Function() callEngine;
   final LinkSource links;
   final PushService push;
+  final Places places;
 }

@@ -34,12 +34,11 @@ class SetupIntroScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
     return CxScreen(children: [
-      const CxTop(back: false, title: 'Step 3 of 3 · Set up glasses'),
-      const CxSpace(10),
+      const CxTop(title: 'Step 3 of 3 · Set up glasses'),
       const CxTitle('Set up with\na helper', size: 48, height: .98),
       const CxText('A few steps need eyes: reading the label, plugging in the cable, fitting the glasses. Ask someone you trust to sit with you. It takes about 10 minutes.'),
       Container(
-        padding: const EdgeInsets.all(14),
+        padding: Cx.pad,
         decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
         child: Column(children: [
           CxBullet(Text.rich(TextSpan(children: const [TextSpan(text: 'Your helper uses '), TextSpan(text: 'your phone', style: TextStyle(color: Cx.text, fontWeight: FontWeight.w700)), TextSpan(text: ', sitting next to you, in Helper mode. They do not need an account.')]))),
@@ -53,19 +52,20 @@ class SetupIntroScreen extends StatelessWidget {
         button: true,
         label: 'Hear this screen. Cortex reads it aloud',
         excludeSemantics: true,
-        child: GestureDetector(
+        child: CxPress(
           onTap: () => s.services.speaker.say(_introSpoken),
+          scale: .98,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: Cx.pad,
             decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius), border: Border.all(color: Cx.outlineC, width: 1.5)),
             child: Row(children: [
               Container(width: 44, height: 44, decoration: const BoxDecoration(color: Cx.accent, shape: BoxShape.circle), child: const Icon(Icons.volume_up, size: 22, color: Cx.ground)),
-              const SizedBox(width: 14),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const SizedBox(width: Cx.s3),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Hear this screen', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
                 SizedBox(height: 3),
                 Text('Cortex reads it aloud', style: Cx.small),
-              ]),
+              ])),
             ]),
           ),
         ),
@@ -102,8 +102,8 @@ class _ScanClaimScreenState extends State<ScanClaimScreen> {
       const CxText('Point the camera at the QR code on the label of the pocket box.'),
       ClipRRect(
         borderRadius: BorderRadius.circular(Cx.tileRadius),
-        child: SizedBox(
-            height: 320,
+        child: AspectRatio(
+            aspectRatio: 1,
             child: s.services.scanView(context, (raw) {
               final c = claimCodeFrom(raw);
               if (c != null && !done) {
@@ -157,7 +157,10 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
     super.dispose();
   }
 
+  bool _back = false;
+
   void _go(_P p) => setState(() {
+        _back = p.index < page.index;
         page = p;
         err = null;
         _link();
@@ -212,6 +215,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
         busy = false;
         link = st;
         tail = fromBox ?? typedTail;
+        _back = false;
         page = _P.confirm;
       });
     } on Exception {
@@ -252,6 +256,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
       await s.refresh();
       if (mounted) setState(() {
         busy = false;
+        _back = false;
         page = _P.internet;
       });
     } on ApiException catch (e) {
@@ -292,7 +297,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
         button: true,
         label: 'Stop helper mode',
         excludeSemantics: true,
-        child: GestureDetector(
+        child: CxPress(
           onTap: _stop,
           child: const SizedBox(height: 44, child: Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Center(child: Text('Stop helper mode', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w600, color: Cx.danger))))),
         ),
@@ -327,7 +332,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
           const CxTitle('Hi, helper'),
           const CxText("Use the owner's phone and sit next to them. Read each step aloud and let the owner decide. About 10 minutes."),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: Cx.pad,
             decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
             child: const Column(children: [
               CxStep(1, 'Fit the glasses', 'Sit level, camera clear, cable tucked behind the ear', state: 'now'),
@@ -342,7 +347,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
             ]),
           ),
           CxDashed(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: Cx.pad,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text("OWNER'S PRIVACY", style: Cx.label),
               SizedBox(height: 6),
@@ -357,7 +362,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
           const CxTitle('Connect\nyour glasses', size: 52, height: .98),
           const CxText("This links the pocket box on the cable to the owner's account. It is done once."),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: Cx.pad,
             decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
             child: Column(children: [
               CxStep(1, 'Plug in the pocket box', 'USB-C cable between the box and this phone', state: cable ? 'done' : 'now'),
@@ -368,8 +373,8 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
             ]),
           ),
           CxField(label: 'Pairing code', controller: code, code: true, hint: 'XXXX-XXXX', error: err, onSubmit: _pair),
-          SizedBox(
-            height: 48,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: CxButton('Helper: scan the box code instead', outline: true, small: true, icon: Icons.qr_code_scanner, onTap: () async {
               final got = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const ScanClaimScreen()));
               if (got != null && mounted) setState(() => code.text = got);
@@ -387,26 +392,46 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
               liveRegion: true,
               child: Text('Your phone says: "The pocket box on the cable ends in ${tail!.split('').join(' ')}. Is that the code you heard?"', style: Cx.body.copyWith(fontSize: 17, color: Cx.text))),
           Container(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.symmetric(horizontal: Cx.s4, vertical: Cx.s5),
             decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
             child: Column(children: [
               Text('BOX CODE ENDS', style: Cx.label),
-              const SizedBox(height: 6),
-              Text(tail!, semanticsLabel: tail!.split('').join(' '), style: const TextStyle(fontFamily: 'Anton', fontSize: 72, height: 1, letterSpacing: 8.6, color: Cx.accent)),
+              const SizedBox(height: Cx.s2),
+              // The four characters land one after another, big enough to read across the table.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Semantics(
+                  label: tail!.split('').join(' '),
+                  excludeSemantics: true,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < tail!.length; i++)
+                      CxAppear(
+                        size: false,
+                        dy: 18,
+                        delay: Duration(milliseconds: 160 + i * 90),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: Cx.sz(4)),
+                          child: Text(tail![i], style: TextStyle(fontFamily: 'Anton', fontSize: Cx.sz(72), height: 1, color: Cx.accent)),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
             ]),
           ),
           Semantics(
             button: true,
             label: 'Hear it again',
             excludeSemantics: true,
-            child: GestureDetector(
+            child: CxPress(
               onTap: () => SessionScope.of(context).services.speaker.say('The pocket box ends in ${tail!.split('').join(' ')}.'),
+              scale: .98,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: Cx.pad,
                 decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius), border: Border.all(color: Cx.outlineC, width: 1.5)),
                 child: Row(children: [
                   Container(width: 44, height: 44, decoration: const BoxDecoration(color: Cx.accent, shape: BoxShape.circle), child: const Icon(Icons.volume_up, size: 22, color: Cx.ground)),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: Cx.s3),
                   const Text('Hear it again', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
                 ]),
               ),
@@ -414,7 +439,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
           ),
           if (err != null) CxNotice(err!, error: true),
         ], bottom: [
-          SizedBox(height: 64, child: CxButton('Yes, that is my box', onTap: _claim, busy: busy)),
+          ConstrainedBox(constraints: const BoxConstraints(minHeight: 64), child: CxButton('Yes, that is my box', onTap: _claim, busy: busy)),
           CxButton('No, enter the code again', outline: true, danger: true, onTap: () => _go(_P.pair)),
         ]),
       _P.internet => CxScreen(children: [
@@ -436,14 +461,23 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
               button: true,
               label: '${t.$2}. ${t.$3}${tested[t.$1] == true ? '. Played' : ''}',
               excludeSemantics: true,
-              child: GestureDetector(
+              child: CxPress(
                 onTap: () => _play(t.$1),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
+                scale: .97,
+                child: AnimatedContainer(
+                  duration: Mo.of(context, Mo.base),
+                  padding: Cx.pad,
+                  decoration: BoxDecoration(
+                      color: Cx.surface,
+                      borderRadius: BorderRadius.circular(Cx.tileRadius),
+                      border: Border.all(color: tested[t.$1] == true ? Cx.accent : Colors.transparent, width: 1.5)),
                   child: Row(children: [
-                    Container(width: 48, height: 48, decoration: const BoxDecoration(color: Cx.accent, shape: BoxShape.circle), child: Icon(tested[t.$1] == true ? Icons.check : t.$4, size: 24, color: Cx.ground)),
-                    const SizedBox(width: 14),
+                    Container(
+                        width: 48,
+                        height: 48,
+                        decoration: const BoxDecoration(color: Cx.accent, shape: BoxShape.circle),
+                        child: CxSwitcher(alignment: Alignment.center, child: Icon(tested[t.$1] == true ? Icons.check : t.$4, key: ValueKey(tested[t.$1] == true), size: 24, color: Cx.ground))),
+                    const SizedBox(width: Cx.s3),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(t.$2, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 17, fontWeight: FontWeight.w600, color: Cx.text)),
@@ -466,8 +500,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
         ]),
       _P.done => CxScreen(children: [
           _top('Helper · step 5 of 5', stop: false),
-          const SizedBox(height: 6),
-          ExcludeSemantics(child: Container(width: 84, height: 84, color: Cx.accent, child: const Icon(Icons.check, size: 44, color: Cx.ground))),
+          const CxIconBadge(Icons.check),
           const CxTitle('Hand the\nphone back', size: 52, height: .98),
           const CxText('Setup is done. Thank you, helper. The owner takes over now and confirms with their passcode.'),
           CxTile(
@@ -477,7 +510,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
             Text('"Setup is done. Your glasses are ready. Your helper can step away. Press the big button when you are ready."', style: Cx.body.copyWith(fontSize: 16, color: Cx.text)),
           ])),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: Cx.pad,
             decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
             child: const Column(children: [
               CxStep(1, 'Helper mode closed', 'Setup steps can no longer be opened', state: 'done'),
@@ -487,7 +520,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
           ),
           if (err != null) CxNotice(err!, error: true),
         ], bottom: [
-          SizedBox(height: 68, child: CxButton("Owner: I'm ready", onTap: _ready)),
+          ConstrainedBox(constraints: const BoxConstraints(minHeight: 68), child: CxButton("Owner: I'm ready", onTap: _ready)),
           Text('Face ID or passcode ends Helper mode.', textAlign: TextAlign.center, style: Cx.small),
         ]),
     };
@@ -499,7 +532,11 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
         }
       });
     }
-    return PopScope(canPop: false, child: Listener(onPointerDown: (_) => lastTouch = DateTime.now(), child: body));
+    return PopScope(
+        canPop: false,
+        child: Listener(
+            onPointerDown: (_) => lastTouch = DateTime.now(),
+            child: CxSwitcher(axis: Axis.horizontal, reverse: _back, child: KeyedSubtree(key: ValueKey(page), child: body))));
   }
 
   bool _spoken = false;

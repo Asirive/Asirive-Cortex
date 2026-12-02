@@ -1,4 +1,3 @@
-import 'package:cortex_app/motion.dart';
 import 'package:cortex_app/screens/intro.dart';
 import 'package:cortex_app/widgets.dart';
 import 'package:flutter/material.dart';
@@ -127,18 +126,74 @@ void main() {
 
   testWidgets('a button squishes a little while pressed', (t) async {
     await t.pumpWidget(host(Scaffold(body: Center(child: SizedBox(width: 200, child: CxButton('Go', onTap: () {}))))));
-    double scale() => t.widget<AnimatedScale>(find.descendant(of: find.byType(CxButton), matching: find.byType(AnimatedScale))).scale;
+    double scale() => t.widget<ScaleTransition>(find.descendant(of: find.byType(CxPress), matching: find.byType(ScaleTransition)).first).scale.value;
     expect(scale(), 1);
     final g = await t.startGesture(t.getCenter(find.text('Go')));
     await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
     expect(scale(), lessThan(1));
     await g.up();
     await t.pumpAndSettle();
     expect(scale(), 1);
   });
 
+  group('loops', () {
+    setUp(() => Mo.ambient = true); // tests normally turn looping motion off
+    tearDown(() => Mo.ambient = false);
+
+    testWidgets('a decorative loop plays its few cycles, then rests', (t) async {
+      final seen = <double>[];
+      await t.pumpWidget(host(CxLoop(times: 3, period: const Duration(milliseconds: 100), builder: (c, v) {
+        seen.add(v);
+        return const SizedBox();
+      })));
+      await t.pumpAndSettle(); // would time out if it looped forever
+      expect(seen.any((v) => v > 0), isTrue);
+      expect(seen.last, 0);
+    });
+
+    testWidgets('a live-state loop stops the moment the state ends', (t) async {
+      Widget pulse(bool on) => host(Center(child: CxPulse(on: on, color: Colors.white, child: const SizedBox(width: 10, height: 10))));
+      await t.pumpWidget(pulse(true));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.binding.hasScheduledFrame, isTrue);
+      await t.pumpWidget(pulse(false));
+      await t.pumpAndSettle();
+      expect(t.binding.transientCallbackCount, 0);
+    });
+
+    testWidgets('with "remove animations" on, loops never start', (t) async {
+      await t.pumpWidget(host(CxLoop(builder: (c, v) => const SizedBox()), still: true));
+      await t.pump();
+      expect(t.binding.transientCallbackCount, 0);
+    });
+  });
+
+  testWidgets('a screen is read in full while its blocks are still rising in', (t) async {
+    final h = t.ensureSemantics();
+    await t.pumpWidget(host(const CxScreen(children: [Text('first'), Text('second'), Text('third')])));
+    await t.pump(const Duration(milliseconds: 20));
+    expect(find.semantics.byLabel('third'), findsOne);
+    await t.pumpAndSettle();
+    h.dispose();
+  });
+
+  testWidgets('CxSwitcher: only the new child is heard while the old one leaves', (t) async {
+    final h = t.ensureSemantics();
+    Widget at(String s) => host(Scaffold(body: CxSwitcher(child: Text(s, key: ValueKey(s)))));
+    await t.pumpWidget(at('old'));
+    await t.pumpAndSettle();
+    await t.pumpWidget(at('new'));
+    await t.pump(const Duration(milliseconds: 60));
+    expect(find.text('old'), findsOne);
+    expect(find.semantics.byLabel('old'), findsNothing);
+    expect(find.semantics.byLabel('new'), findsOne);
+    await t.pumpAndSettle();
+    h.dispose();
+  });
+
   test('motion timings are short enough not to slow anyone down', () {
-    expect(Motion.page.inMilliseconds, lessThanOrEqualTo(400));
-    expect(Motion.base.inMilliseconds, lessThanOrEqualTo(400));
+    expect(Mo.page.inMilliseconds, lessThanOrEqualTo(400));
+    expect(Mo.base.inMilliseconds, lessThanOrEqualTo(400));
   });
 }

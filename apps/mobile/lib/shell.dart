@@ -14,6 +14,7 @@ import 'shell_nav.dart';
 export 'shell_nav.dart';
 import 'theme.dart';
 import 'ui.dart';
+import 'widgets.dart';
 
 const _labels = {AppTab.home: 'Home', AppTab.people: 'My people', AppTab.following: 'Following', AppTab.settings: 'Settings'};
 const _icons = {
@@ -105,60 +106,124 @@ class _ShellState extends State<Shell> with Ticker<Shell> {
     };
     return Scaffold(
       body: Stack(children: [
-        Positioned.fill(child: KeyedSubtree(key: ValueKey(tab), child: page)),
+        // Tabs cross-fade with a short lift; each tab's blocks then rise in (CxScreen).
+        Positioned.fill(
+          child: AnimatedSwitcher(
+            duration: Mo.reduced(context) ? Duration.zero : Mo.base,
+            switchInCurve: Mo.emphasized,
+            switchOutCurve: Mo.accelerate,
+            transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
+            child: KeyedSubtree(key: ValueKey(tab), child: page),
+          ),
+        ),
         Positioned(
-          left: Cx.margin,
-          right: Cx.margin,
+          left: 0,
+          right: 0,
           bottom: 16,
-          child: SafeArea(top: false, child: _Nav(tabs: tabs, index: index, onTap: (i) => setState(() => current = tabs[i]))),
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: Cx.maxContent),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: Cx.margin),
+                  child: _Nav(tabs: tabs, index: index, onTap: (i) => setState(() => current = tabs[i])),
+                ),
+              ),
+            ),
+          ),
         ),
       ]),
     );
   }
 }
 
+/// The floating nav: the yellow pill slides and stretches to the chosen tab, its label fades in.
 class _Nav extends StatelessWidget {
   const _Nav({required this.tabs, required this.index, required this.onTap});
   final List<AppTab> tabs;
   final int index;
   final ValueChanged<int> onTap;
+  static const _on = 23.0, _off = 10.0; // width shares: chosen tab vs the others
+
   @override
   Widget build(BuildContext context) => Container(
         height: 64,
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-            color: Cx.surface, borderRadius: BorderRadius.circular(32), border: Border.all(color: Cx.lineC)),
-        child: Row(children: [
-          for (var i = 0; i < tabs.length; i++)
-            Expanded(
-              flex: i == index ? 23 : 10,
-              child: Semantics(
-                button: true,
-                selected: i == index,
-                label: '${_labels[tabs[i]]}${i == index ? ', current' : ''}',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: () => onTap(i),
-                  child: Container(
-                    height: 52,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                        color: i == index ? Cx.accent : Colors.transparent, borderRadius: BorderRadius.circular(26)),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(_icons[tabs[i]], size: 22, color: i == index ? Cx.ground : Cx.faintC),
-                      if (i == index) ...[
-                        const SizedBox(width: 6),
-                        Flexible(
-                            child: Text(_labels[tabs[i]]!,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w700, color: Cx.ground))),
-                      ],
-                    ]),
+          color: Cx.surface,
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: Cx.lineC),
+          boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 8))],
+        ),
+        child: LayoutBuilder(builder: (context, box) {
+          final unit = box.maxWidth / (_on + _off * (tabs.length - 1));
+          double left(int i) => unit * _off * i; // tabs before the chosen one are all "off" width
+          return Stack(children: [
+            AnimatedPositioned(
+              duration: Mo.of(context, Mo.slow),
+              curve: Mo.emphasized,
+              left: left(index) + 2,
+              width: unit * _on - 4,
+              top: 0,
+              bottom: 0,
+              child: Container(decoration: BoxDecoration(color: Cx.accent, borderRadius: BorderRadius.circular(26))),
+            ),
+            Row(children: [
+              for (var i = 0; i < tabs.length; i++)
+                AnimatedContainer(
+                  duration: Mo.of(context, Mo.slow),
+                  curve: Mo.emphasized,
+                  width: unit * (i == index ? _on : _off),
+                  child: Semantics(
+                    button: true,
+                    selected: i == index,
+                    label: '${_labels[tabs[i]]}${i == index ? ', current' : ''}',
+                    excludeSemantics: true,
+                    child: CxPress(
+                      onTap: () => onTap(i),
+                      scale: .92,
+                      child: Container(
+                        height: 52,
+                        color: Colors.transparent,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          TweenAnimationBuilder<Color?>(
+                            tween: ColorTween(end: i == index ? Cx.ground : Cx.faintC),
+                            duration: Mo.of(context, Mo.base),
+                            builder: (context, c, _) => Icon(_icons[tabs[i]], size: 22, color: c),
+                          ),
+                          Flexible(
+                            child: AnimatedSize(
+                              duration: Mo.of(context, Mo.slow),
+                              curve: Mo.emphasized,
+                              child: i == index
+                                  ? CxAppear(
+                                      key: ValueKey(tabs[i]),
+                                      size: false,
+                                      dy: 0,
+                                      delay: const Duration(milliseconds: 80),
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(left: 6),
+                                        child: Text(_labels[tabs[i]]!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            softWrap: false,
+                                            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                                            style: const TextStyle(
+                                                fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w700, color: Cx.ground)),
+                                      ),
+                                    )
+                                  : const SizedBox(height: 1),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-        ]),
+            ]),
+          ]);
+        }),
       );
 }

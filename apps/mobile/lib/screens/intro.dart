@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../motion.dart';
 
 import '../scope.dart';
 import '../theme.dart';
@@ -45,7 +44,7 @@ class _IntroScreenState extends State<IntroScreen> {
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('YOUR WALK', style: Cx.label),
         SizedBox(height: 6),
-        SizedBox(height: 150, width: double.infinity, child: _RouteArt()),
+        AspectRatio(aspectRatio: 340 / 150, child: _RouteArt()),
         SizedBox(height: 4),
         _Row('Home', 'Hawker centre'),
       ]),
@@ -97,9 +96,9 @@ class _IntroScreenState extends State<IntroScreen> {
   /// Swaps [child] when the step changes: the new step slides in from the side you are heading to, the old one
   /// leaves the other way. Only the new one is read by a screen reader.
   Widget _swap(Widget child) => AnimatedSwitcher(
-        duration: Motion.of(context, Motion.page),
-        switchInCurve: Motion.enter,
-        switchOutCurve: Motion.exit,
+        duration: Mo.of(context, Mo.page),
+        switchInCurve: Mo.decelerate,
+        switchOutCurve: Mo.accelerate,
         layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, ?cur]),
         transitionBuilder: (c, a) {
           final incoming = c.key == ValueKey(i);
@@ -131,7 +130,7 @@ class _IntroScreenState extends State<IntroScreen> {
           trailing: CxLink('Skip', semanticLabel: 'Skip introduction', onTap: _done),
         ),
         _swap(CxTile(
-            minHeight: 300,
+            minHeight: Cx.sz(300),
             semanticLabel: s.tileLabel,
             child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -156,7 +155,11 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [Text(a, style: Cx.strong), Text(b, style: Cx.strong)]);
+      children: [
+        Flexible(child: Text(a, maxLines: 1, overflow: TextOverflow.ellipsis, style: Cx.strong)),
+        const SizedBox(width: Cx.s3),
+        Flexible(child: Text(b, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: Cx.strong)),
+      ]);
 }
 
 class _Say extends StatelessWidget {
@@ -199,7 +202,7 @@ class _Bubble extends StatelessWidget {
         label: '$said: $text',
         excludeSemantics: true,
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 300),
+          constraints: BoxConstraints(maxWidth: Cx.w * .78),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: me ? null : Cx.accent,
@@ -260,7 +263,7 @@ class _ChatState extends State<_Chat> with SingleTickerProviderStateMixin {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    Motion.off(context) ? _c.value = 1 : _c.forward();
+    Mo.reduced(context) ? _c.value = 1 : _c.forward();
   }
 
   @override
@@ -269,7 +272,7 @@ class _ChatState extends State<_Chat> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  double _span(double a, double b) => Motion.enter.transform(((_c.value - a) / (b - a)).clamp(0.0, 1.0));
+  double _span(double a, double b) => Mo.decelerate.transform(((_c.value - a) / (b - a)).clamp(0.0, 1.0));
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -346,7 +349,7 @@ class _RouteArtState extends State<_RouteArt> with SingleTickerProviderStateMixi
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    Motion.off(context) ? _c.value = 1 : _c.forward();
+    Mo.reduced(context) ? _c.value = 1 : _c.forward();
   }
 
   @override

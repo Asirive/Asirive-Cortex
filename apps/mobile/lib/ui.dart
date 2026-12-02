@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// Opens [page] with the app's page transition (see CxPageTransitions).
 void push(BuildContext context, Widget page) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
@@ -39,7 +41,8 @@ Future<bool> confirmSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: const Color(0xA6000000),
+    barrierColor: const Color(0xB3000000),
+    sheetAnimationStyle: AnimationStyle(duration: Mo.of(context, Mo.slow), reverseDuration: Mo.of(context, Mo.base), curve: Mo.emphasized, reverseCurve: Mo.accelerate),
     builder: (c) => _SheetBody(
       mono: mono,
       title: title,
@@ -85,6 +88,7 @@ class _SheetBodyState extends State<_SheetBody> {
     if (e == null) {
       Navigator.pop(context, true);
     } else {
+      HapticFeedback.mediumImpact();
       setState(() {
         busy = false;
         err = e;
@@ -94,27 +98,36 @@ class _SheetBodyState extends State<_SheetBody> {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(8, 0, 8, 8 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).padding.bottom),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
-          decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(32), border: Border.all(color: Cx.lineC)),
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Center(child: ExcludeSemantics(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: Cx.outlineC, borderRadius: BorderRadius.circular(3))))),
-              const SizedBox(height: 16),
-              Text(widget.mono.toUpperCase(), style: Cx.label),
-              const SizedBox(height: 16),
-              Semantics(header: true, child: Text(widget.title.toUpperCase(), style: Cx.display.copyWith(fontSize: 40, letterSpacing: 1.2))),
-              if (widget.body != null) ...[const SizedBox(height: 16), Text(widget.body!, style: Cx.body.copyWith(fontSize: 16, color: const Color(0xFFD6DDD0)))],
-              if (widget.bodyWidget != null) ...[const SizedBox(height: 16), widget.bodyWidget!],
-              if (widget.small != null) ...[const SizedBox(height: 16), Text(widget.small!, style: Cx.small)],
-              if (widget.extra != null) ...[const SizedBox(height: 14), widget.extra!],
-              if (err != null) ...[const SizedBox(height: 12), CxNotice(err!, error: true)],
-              const SizedBox(height: 16),
-              CxButton(widget.cancelLabel, outline: true, onTap: busy ? null : () => Navigator.pop(context, false)),
-              const SizedBox(height: 10),
-              CxButton(widget.confirmLabel, outline: widget.danger, danger: widget.danger, busy: busy, onTap: _go),
-            ]),
+        padding: EdgeInsets.fromLTRB(Cx.s2, 0, Cx.s2, Cx.s2 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
+        child: Center(
+          heightFactor: 1,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: Cx.maxContent),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(32), border: Border.all(color: Cx.lineC)),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Center(child: ExcludeSemantics(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: Cx.outlineC, borderRadius: BorderRadius.circular(3))))),
+                const SizedBox(height: Cx.s4),
+                Text(widget.mono.toUpperCase(), style: Cx.label),
+                const SizedBox(height: Cx.s4),
+                CxTitle(widget.title, size: 40),
+                if (widget.body != null) ...[const SizedBox(height: Cx.s4), Text(widget.body!, style: Cx.body.copyWith(fontSize: 16, color: const Color(0xFFD6DDD0)))],
+                if (widget.bodyWidget != null) ...[const SizedBox(height: Cx.s4), widget.bodyWidget!],
+                if (widget.small != null) ...[const SizedBox(height: Cx.s4), Text(widget.small!, style: Cx.small)],
+                if (widget.extra != null) ...[const SizedBox(height: Cx.s4), widget.extra!],
+                AnimatedSize(
+                  duration: Mo.of(context, Mo.base),
+                  curve: Mo.emphasized,
+                  alignment: Alignment.topCenter,
+                  child: err == null ? const SizedBox(width: double.infinity) : Padding(padding: const EdgeInsets.only(top: Cx.s3), child: CxNotice(err!, error: true)),
+                ),
+                const SizedBox(height: Cx.s5),
+                CxButton(widget.cancelLabel, outline: true, onTap: busy ? null : () => Navigator.pop(context, false)),
+                const SizedBox(height: Cx.pair),
+                CxButton(widget.confirmLabel, outline: widget.danger, danger: widget.danger, busy: busy, onTap: _go),
+              ]),
+            ),
           ),
         ),
       );
@@ -127,7 +140,7 @@ class CxBullet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.only(top: 6), child: Container(width: 10, height: 10, color: Cx.accent)),
-        const SizedBox(width: 12),
+        const SizedBox(width: Cx.s3),
         Expanded(child: DefaultTextStyle(style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, height: 1.4, color: Color(0xFFD6DDD0)), child: child)),
       ]);
 }
@@ -146,12 +159,13 @@ class CxRow extends StatelessWidget {
         button: onTap != null,
         label: detail == null ? label : '$label, $detail',
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CxPress(
           onTap: onTap,
+          scale: .98,
           child: Container(
             constraints: const BoxConstraints(minHeight: 60),
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            color: Colors.transparent,
+            padding: const EdgeInsets.symmetric(vertical: Cx.s2),
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -160,7 +174,7 @@ class CxRow extends StatelessWidget {
                 ]),
               ),
               ?trailing,
-              if (onTap != null && trailing == null && chevron) Icon(Icons.chevron_right, color: Cx.faintC),
+              if (onTap != null && trailing == null && chevron) Padding(padding: const EdgeInsets.only(left: Cx.s2), child: Icon(Icons.chevron_right, color: Cx.faintC)),
             ]),
           ),
         ),
@@ -180,12 +194,19 @@ class CxSwitch extends StatelessWidget {
         label: detail == null ? label : '$label. $detail',
         excludeSemantics: true,
         onTap: onChanged == null ? null : () => onChanged!(!value),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: CxPress(
+          scale: .985,
+          haptic: false,
+          onTap: onChanged == null
+              ? null
+              : () {
+                  HapticFeedback.lightImpact();
+                  onChanged!(!value);
+                },
           child: Container(
             constraints: BoxConstraints(minHeight: tall ? 76 : 60),
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: Cx.s2),
+            color: Colors.transparent,
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -193,15 +214,24 @@ class CxSwitch extends StatelessWidget {
                   if (detail != null) Text(detail!, style: Cx.small),
                 ]),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: Cx.s3),
               AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
+                duration: Mo.of(context, Mo.base),
+                curve: Mo.emphasized,
                 width: 52,
                 height: 32,
                 padding: const EdgeInsets.all(4),
-                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                 decoration: BoxDecoration(color: value ? Cx.accent : Cx.outlineC, borderRadius: BorderRadius.circular(16)),
-                child: Container(width: 24, height: 24, decoration: BoxDecoration(shape: BoxShape.circle, color: value ? Cx.ground : Cx.text)),
+                child: AnimatedAlign(
+                  duration: Mo.of(context, Mo.base),
+                  curve: Mo.emphasized,
+                  alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                  child: AnimatedContainer(
+                      duration: Mo.of(context, Mo.base),
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: value ? Cx.ground : Cx.text)),
+                ),
               ),
             ]),
           ),
@@ -218,17 +248,19 @@ class CxChoice<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   @override
   Widget build(BuildContext context) => SizedBox(width: double.infinity, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text(label.toUpperCase(), style: Cx.label)),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        Padding(padding: const EdgeInsets.only(left: Cx.s1, bottom: Cx.s2), child: Text(label.toUpperCase(), style: Cx.label)),
+        Wrap(spacing: Cx.s2, runSpacing: Cx.s2, children: [
           for (final e in options.entries)
             Semantics(
               button: true,
               selected: e.key == value,
               label: '${e.value}${e.key == value ? ', current' : ''}',
               excludeSemantics: true,
-              child: GestureDetector(
+              child: CxPress(
                 onTap: () => onChanged(e.key),
-                child: Container(
+                child: AnimatedContainer(
+                  duration: Mo.of(context, Mo.base),
+                  curve: Mo.emphasized,
                   constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   decoration: BoxDecoration(
@@ -251,14 +283,73 @@ class CxChoice<T> extends StatelessWidget {
       ]));
 }
 
-/// Shows an error line that screen readers announce.
+/// A segmented control: one track, the yellow pill slides to the chosen option.
+class CxSegmented extends StatelessWidget {
+  const CxSegmented({super.key, required this.options, required this.index, required this.onChanged, required this.label, this.track = Cx.ground});
+  final List<String> options;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final String label;
+  final Color track;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        label: label,
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: track, borderRadius: BorderRadius.circular(26)),
+          child: LayoutBuilder(builder: (context, box) {
+            final w = box.maxWidth / options.length;
+            return Stack(children: [
+              AnimatedPositioned(
+                duration: Mo.of(context, Mo.base),
+                curve: Mo.emphasized,
+                left: w * index,
+                top: 0,
+                bottom: 0,
+                width: w,
+                child: Container(decoration: BoxDecoration(color: Cx.accent, borderRadius: BorderRadius.circular(22))),
+              ),
+              Row(children: [
+                for (var i = 0; i < options.length; i++)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: i == index,
+                      label: '${options[i]}${i == index ? ', current' : ''}',
+                      excludeSemantics: true,
+                      child: CxPress(
+                        onTap: () => onChanged(i),
+                        scale: .95,
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          alignment: Alignment.center,
+                          color: Colors.transparent,
+                          child: AnimatedDefaultTextStyle(
+                            duration: Mo.of(context, Mo.base),
+                            style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, fontWeight: FontWeight.w700, color: i == index ? Cx.ground : Cx.faintC),
+                            child: Text(options[i], textAlign: TextAlign.center),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+            ]);
+          }),
+        ),
+      );
+}
+
+/// Shows an error line that screen readers announce. Slides in when it appears or changes.
 class CxNotice extends StatelessWidget {
   const CxNotice(this.text, {super.key, this.error = false});
   final String text;
   final bool error;
   @override
-  Widget build(BuildContext context) =>
-      Semantics(liveRegion: true, child: Text(text, style: Cx.body.copyWith(color: error ? Cx.danger : Cx.text)));
+  Widget build(BuildContext context) => CxAppear(
+      key: ValueKey(text),
+      child: Semantics(liveRegion: true, child: Text(text, style: Cx.body.copyWith(color: error ? Cx.danger : Cx.text))));
 }
 
 /// Runs [fn] every [every] while mounted.

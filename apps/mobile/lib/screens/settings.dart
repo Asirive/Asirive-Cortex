@@ -24,7 +24,7 @@ class SettingsScreen extends StatelessWidget {
       listenable: p,
       builder: (context, _) {
         final beta = s.account?.beta == true;
-        return CxScreen(tab: true, gap: owner ? 8 : 10, children: [
+        return CxScreen(tab: true, onRefresh: s.refresh, children: [
           const CxTop(back: false, lead: CxTitle('Settings', size: 36, height: 1.05)),
           const CxSection('Account'),
           CxList(children: [
@@ -63,7 +63,7 @@ class SettingsScreen extends StatelessWidget {
             if (!owner) CxRow('Delete my account', color: Cx.danger, chevron: false, onTap: () => deleteAccountSheet(context)),
             CxRow('Sign out', color: Cx.danger, chevron: false, onTap: () => s.signOut()),
           ]),
-          Padding(padding: const EdgeInsets.only(left: 8, top: 4), child: Text('Asirive Cortex $appVersion', style: Cx.small)),
+          Center(child: Text('Asirive Cortex $appVersion', style: Cx.small)),
         ]);
       },
     );
@@ -149,14 +149,17 @@ class SwitchSideScreen extends StatelessWidget {
     }
 
     final owner = s.side == Side.owner;
-    Widget card(bool yellow, String mono, String big, String d, bool current, Side side) => Expanded(
+    Widget card(bool yellow, String mono, String big, String d, bool current, Side side) => SizedBox(
+          width: double.infinity,
           child: Semantics(
             button: true,
             label: '$mono. $big. $d${current ? '. Current' : ''}',
             excludeSemantics: true,
-            child: GestureDetector(
+            child: CxPress(
               onTap: () => pick(side),
+              scale: .97,
               child: Container(
+                constraints: BoxConstraints(minHeight: Cx.sz(220)),
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(color: yellow ? Cx.accent : Cx.surface, borderRadius: BorderRadius.circular(28), border: yellow ? null : Border.all(color: Cx.lineC)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -164,8 +167,9 @@ class SwitchSideScreen extends StatelessWidget {
                     Text(mono.toUpperCase(), style: Cx.label.copyWith(color: yellow ? Cx.ground : Cx.faintC)),
                     if (current) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: Cx.ground, borderRadius: BorderRadius.circular(99)), child: const Text('Current', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 12, fontWeight: FontWeight.w700, color: Cx.accent))),
                   ]),
+                  SizedBox(height: Cx.sz(48)),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(big.toUpperCase(), style: TextStyle(fontFamily: 'Anton', fontSize: 44, height: 1, letterSpacing: 1.3, color: yellow ? Cx.ground : Cx.text)),
+                    Text(big.toUpperCase(), style: TextStyle(fontFamily: 'Anton', fontSize: Cx.sz(44), height: 1, letterSpacing: 1.3, color: yellow ? Cx.ground : Cx.text)),
                     const SizedBox(height: 10),
                     Text(d, style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, fontWeight: FontWeight.w500, height: 1.4, color: yellow ? Cx.ground : Cx.mutedC)),
                   ]),
@@ -179,12 +183,8 @@ class SwitchSideScreen extends StatelessWidget {
       const CxTop(title: 'Your account'),
       const CxTitle('Switch side'),
       const CxText('Your account can wear Cortex and look after other people.'),
-      SizedBox(height: 260, child: Column(children: [
-        card(owner, 'I wear Cortex', 'Owner', 'My glasses, my people, my settings and my privacy.', owner, Side.owner),
-      ])),
-      SizedBox(height: 260, child: Column(children: [
-        card(!owner, 'I look after someone', 'Companion', '$n ${n == 1 ? 'person' : 'people'}. See where they are and call them.', !owner, Side.companion),
-      ])),
+      card(owner, 'I wear Cortex', 'Owner', 'My glasses, my people, my settings and my privacy.', owner, Side.owner),
+      card(!owner, 'I look after someone', 'Companion', '$n ${n == 1 ? 'person' : 'people'}. See where they are and call them.', !owner, Side.companion),
       Center(child: Text('We remember the side you used last.', style: Cx.small)),
     ]);
   }
@@ -200,14 +200,16 @@ class AssistScreen extends StatelessWidget {
     final p = s.prefs;
     return ListenableBuilder(
       listenable: p,
-      builder: (context, _) => CxScreen(gap: 8, children: [
-        const CxTop(lead: Padding(padding: EdgeInsets.only(left: 12), child: CxTitle('Voice, sound\nand text', size: 30))),
-        const CxSection('Speech', top: 4),
-        CxList(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), children: [
+      builder: (context, _) => CxScreen(children: [
+        const CxTop(title: 'Settings'),
+        const CxTitle('Voice, sound\nand text'),
+        const CxSection('Speech'),
+        CxList(padding: Cx.pad, children: [
           Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              const Text('Speaking speed', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
-              Text(_speed(p.speechRate), style: Cx.small),
+              const Flexible(child: Text('Speaking speed', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text))),
+              const SizedBox(width: Cx.s3),
+              CxSwitcher(alignment: Alignment.centerRight, child: Text(_speed(p.speechRate), key: ValueKey(_speed(p.speechRate)), style: Cx.small)),
             ]),
             CxSlider(
                 label: 'Speaking speed',
@@ -221,70 +223,40 @@ class AssistScreen extends StatelessWidget {
           ]),
           CxSwitch(label: 'Read my status when I open the app', value: p.readStatusOnOpen, onChanged: (v) => p.update(readStatusOnOpen: v)),
         ]),
-        const CxSection('Touch and sound', top: 4),
-        CxList(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), children: [
+        const CxSection('Touch and sound'),
+        CxList(padding: Cx.pad, children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: Cx.s3),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Haptic strength', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
-              const SizedBox(height: 10),
-              _Seg(options: const ['Low', 'Medium', 'High'], index: p.haptic, label: 'Haptic strength', onChanged: (i) => p.update(haptic: i)),
+              const SizedBox(height: Cx.s3),
+              CxSegmented(options: const ['Low', 'Medium', 'High'], index: p.haptic, label: 'Haptic strength', onChanged: (i) => p.update(haptic: i)),
             ]),
           ),
           CxSwitch(label: 'Spoken alerts', detail: 'Calls, offline glasses, update problems', value: p.spokenAlerts, onChanged: (v) => p.update(spokenAlerts: v)),
         ]),
-        const CxSection('Text and contrast', top: 4),
-        CxList(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), children: [
+        const CxSection('Text and contrast'),
+        CxList(padding: Cx.pad, children: [
           Column(children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              const Text('Text size', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
-              const Text('Aa', style: TextStyle(fontFamily: 'Anton', fontSize: 28, height: 1, color: Cx.accent)),
+              const Flexible(child: Text('Text size', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text))),
+              const SizedBox(width: Cx.s3),
+              // Grows with the slider so the change is visible before the whole app re-lays out.
+              AnimatedDefaultTextStyle(
+                duration: Mo.of(context, Mo.base),
+                curve: Mo.emphasized,
+                style: TextStyle(fontFamily: 'Anton', fontSize: 22 + 14 * (p.textScale - 1).clamp(0.0, 1.0), height: 1, color: Cx.accent),
+                child: const Text('Aa', textScaler: TextScaler.noScaling),
+              ),
             ]),
             CxSlider(label: 'Text size', value: (p.textScale - 1).clamp(0, 1), valueText: _size(p.textScale), onChanged: (v) => p.update(textScale: 1 + v)),
           ]),
           CxSwitch(label: 'Extra contrast', detail: 'Brighter text, stronger outlines', value: p.highContrast, onChanged: (v) => p.update(highContrast: v)),
         ]),
-        SizedBox(height: 50, child: CxButton('Hear a sample', outline: true, small: true, icon: Icons.volume_up_outlined, onTap: () => s.services.speaker.say('This is how fast Cortex will speak.'))),
+        ConstrainedBox(constraints: const BoxConstraints(minHeight: 50), child: CxButton('Hear a sample', outline: true, small: true, icon: Icons.volume_up_outlined, onTap: () => s.services.speaker.say('This is how fast Cortex will speak.'))),
       ]),
     );
   }
-}
-
-class _Seg extends StatelessWidget {
-  const _Seg({required this.options, required this.index, required this.onChanged, required this.label});
-  final List<String> options;
-  final int index;
-  final ValueChanged<int> onChanged;
-  final String label;
-  @override
-  Widget build(BuildContext context) => Semantics(
-        container: true,
-        label: label,
-        child: Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: Cx.ground, borderRadius: BorderRadius.circular(26)),
-          child: Row(children: [
-            for (var i = 0; i < options.length; i++)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: i == index,
-                  label: '${options[i]}${i == index ? ', current' : ''}',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: () => onChanged(i),
-                    child: Container(
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: i == index ? Cx.accent : Colors.transparent, borderRadius: BorderRadius.circular(22)),
-                      child: Text(options[i], style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, fontWeight: FontWeight.w700, color: i == index ? Cx.ground : Cx.faintC)),
-                    ),
-                  ),
-                ),
-              ),
-          ]),
-        ),
-      );
 }
 
 class FeedbackScreen extends StatefulWidget {
@@ -327,8 +299,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   @override
   Widget build(BuildContext context) => CxScreen(children: [
         const CxTop(title: 'Feedback'),
-        CxTitle(sent ? 'Thank you' : 'Tell us\nwhat happened'),
-        CxText(sent ? 'We received it. Only your message and the app version were sent, with no photos or recordings.' : 'Your message goes to the Asirive team.'),
+        if (sent) const CxIconBadge(Icons.check),
+        CxSwitcher(child: CxTitle(sent ? 'Thank you' : 'Tell us\nwhat happened', key: ValueKey(sent))),
+        CxSwitcher(child: CxText(sent ? 'We received it. Only your message and the app version were sent, with no photos or recordings.' : 'Your message goes to the Asirive team.', key: ValueKey(sent))),
         if (!sent) CxField(label: 'Your message', controller: text, error: err, lines: 7),
         if (!sent)
           CxYellowLink('See exactly what will be sent', center: false, onTap: () => confirmSheet(context,
@@ -395,10 +368,10 @@ class PrivacyScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Text('Kept up to 30 days, then deleted automatically.', style: Cx.small),
           const SizedBox(height: 12),
-          SizedBox(height: 48, child: CxButton('Delete my location history', outline: true, danger: true, small: true, onTap: clearHistory)),
+          ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: CxButton('Delete my location history', outline: true, danger: true, small: true, onTap: clearHistory)),
         ])),
       CxDashed(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: Cx.pad,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('NEVER STORED', style: Cx.label),
           SizedBox(height: 6),

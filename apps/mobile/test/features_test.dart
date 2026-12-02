@@ -101,27 +101,75 @@ void main() {
       expect(find.textContaining('Plug it in with the cable'), findsOneWidget);
     });
 
-    testWidgets('where I am uploads the location', (t) async {
+    testWidgets('where I am follows the GPS and shares it live when someone may see it', (t) async {
+      final h = Harness()
+        ..gw.devices = [dev()]
+        ..gw.owned = [person(loc: true)];
+      await boot(t, h);
+      h.gw.calls.clear(); // Home already refreshed it quietly; the map shares on its own
+      await t.tap(find.text('My location'));
+      await t.pumpAndSettle();
+      expect(h.gw.calls, contains('PUT /v1/me/location'));
+      expect(find.text('BLK 123 ANG MO KIO AVE 3'), findsOneWidget);
+      expect(find.text('1 person sees it live'), findsOneWidget);
+      await t.tap(find.text('Say where I am'));
+      await t.pump();
+      expect(h.speaker.said.last, contains('You are near Blk 123 Ang Mo Kio Ave 3'));
+    });
+
+    testWidgets('where I am sends nothing while nobody may see it', (t) async {
       final h = Harness()..gw.devices = [dev()];
       await boot(t, h);
       await t.tap(find.text('My location'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Find and share my location'));
-      await t.pumpAndSettle();
-      expect(h.gw.calls, contains('PUT /v1/me/location'));
-      expect(find.text('1.3000, 103.8000'), findsOneWidget);
+      expect(find.text('Only you can see this'), findsOneWidget);
+      expect(h.gw.calls.contains('PUT /v1/me/location'), isFalse);
     });
 
-    testWidgets('where I am says so when location is off', (t) async {
+    testWidgets('opening Home refreshes the shared location when permission was already given', (t) async {
+      final h = Harness()
+        ..gw.devices = [dev()]
+        ..gw.owned = [person(loc: true)];
+      await boot(t, h);
+      expect(h.gw.calls, contains('PUT /v1/me/location'));
+    });
+
+    testWidgets('opening Home never asks for location or shares without permission', (t) async {
+      final h = Harness()
+        ..gw.devices = [dev()]
+        ..gw.owned = [person(loc: true)];
+      h.location.allowed = false;
+      await boot(t, h);
+      expect(h.gw.calls.contains('PUT /v1/me/location'), isFalse);
+    });
+
+    testWidgets('where I am says so when location is off, and offers the settings', (t) async {
       final h = Harness()..gw.devices = [dev()];
       h.location.at = null;
       await boot(t, h);
       await t.tap(find.text('My location'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Find and share my location'));
-      await t.pumpAndSettle();
-      expect(find.textContaining('Location is off'), findsOneWidget);
+      expect(find.textContaining('Location is switched off'), findsOneWidget);
+      await t.tap(find.text('Open phone settings'));
+      expect(h.location.settingsOpened, 1);
       expect(h.gw.calls.contains('PUT /v1/me/location'), isFalse);
+    });
+
+    testWidgets('find a place searches, says how far, and opens walking directions', (t) async {
+      final h = Harness()..gw.devices = [dev()];
+      await boot(t, h);
+      await t.tap(find.bySemanticsLabel('Find a place. Opens the map'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'hawker');
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.pumpAndSettle();
+      expect(h.places.searched, ['hawker']);
+      await t.tap(find.bySemanticsLabel(RegExp('^Hawker Centre')));
+      await t.pumpAndSettle();
+      expect(h.speaker.said.last, contains('Hawker Centre is about'));
+      expect(h.speaker.said.last, contains('north'));
+      await t.tap(find.text('Walk there'));
+      expect(h.opener.opened.last.toString(), contains('travelmode=walking'));
     });
 
     testWidgets('an update offer shows a tile and confirms first', (t) async {

@@ -11,33 +11,10 @@ import '../ui.dart';
 import '../widgets.dart';
 import '../shell_nav.dart';
 import 'auth.dart';
+import 'map.dart';
 import 'people.dart';
 import 'settings.dart';
 import 'setup.dart';
-
-class _Round extends StatelessWidget {
-  const _Round({required this.child, required this.label, this.onTap, this.border, this.fill = Cx.surface});
-  final Widget child;
-  final String label;
-  final VoidCallback? onTap;
-  final Color? border;
-  final Color fill;
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: fill, shape: BoxShape.circle, border: Border.all(color: border ?? Cx.outlineC, width: 1.5)),
-              child: child),
-        ),
-      );
-}
 
 /// Owner Home, as drawn in the mockups.
 class HomeScreen extends StatefulWidget {
@@ -73,6 +50,20 @@ class _HomeScreenState extends State<HomeScreen> {
       link = l;
       offer = o;
     });
+    await _shareQuietly(s);
+  }
+
+  /// If someone may see the owner's location, opening the app refreshes it. Never asks for permission here:
+  /// only when it was already given (the map screen is where it is asked).
+  Future<void> _shareQuietly(Session s) async {
+    if (s.token == null || !s.links.owned.any((c) => c.state == 'active' && c.location)) return;
+    try {
+      if (!await s.services.location.granted()) return;
+      final p = await s.services.location.current();
+      if (p != null) await s.api.putLocation(s.token!, p.lat, p.lon, p.accuracy);
+    } on Exception {
+      // the map screen shows sharing problems; Home stays quiet
+    }
   }
 
   String _linkWord() => switch (link) {
@@ -147,29 +138,29 @@ class _HomeScreenState extends State<HomeScreen> {
     final d = s.devices.isEmpty ? null : s.devices.first;
     final offline = d != null && (link == LinkState.connectedNoInternet);
     final batt = d?.battery ?? 0;
-    return CxScreen(tab: true, children: [
-      SizedBox(
-        height: 48,
+    return CxScreen(tab: true, onRefresh: _load, children: [
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
         child: Row(children: [
           const CxLogo(),
-          const SizedBox(width: 12),
+          const SizedBox(width: Cx.s3),
           Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('WELCOME', style: TextStyle(fontFamily: 'Anton', fontSize: 28, height: 1, letterSpacing: .84, color: Cx.accent)),
-            SizedBox(height: 5),
-            Text('ASIRIVE CORTEX', style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12, height: 1.0, letterSpacing: 1.7, color: Cx.faintC)),
+            Text('WELCOME', maxLines: 1, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2), style: TextStyle(fontFamily: 'Anton', fontSize: Cx.sz(28), height: 1, letterSpacing: .84, color: Cx.accent)),
+            const SizedBox(height: 5),
+            Text('ASIRIVE CORTEX', maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12, height: 1.0, letterSpacing: 1.7, color: Cx.faintC)),
           ])),
-          _Round(label: 'Hear my status', onTap: () => s.services.speaker.say(_status(s)), child: const Icon(Icons.volume_up_outlined, size: 22, color: Cx.accent)),
-          const SizedBox(width: 12),
-          _Round(label: s.hasBoth ? 'Account and side' : 'Account', border: const Color(0xFF8A817C), fill: Colors.transparent, onTap: () => push(context, s.hasBoth ? const SwitchSideScreen() : const AccountScreen()), child: const Icon(Icons.person_outline, size: 22, color: Cx.accent)),
+          CxRound(label: 'Hear my status', onTap: () => s.services.speaker.say(_status(s)), child: const Icon(Icons.volume_up_outlined, size: 22, color: Cx.accent)),
+          const SizedBox(width: Cx.s3),
+          CxRound(label: s.hasBoth ? 'Account and side' : 'Account', border: const Color(0xFF8A817C), fill: Colors.transparent, onTap: () => push(context, s.hasBoth ? const SwitchSideScreen() : const AccountScreen()), child: const Icon(Icons.person_outline, size: 22, color: Cx.accent)),
         ]),
       ),
       SizedBox(
-        height: 178,
+        height: Cx.sz(178),
         child: Semantics(
           label: 'Your Cortex glasses connected to the pocket module',
           image: true,
-          child: Center(child: Image.asset('assets/images/hero.png', width: 318, height: 178, fit: BoxFit.contain, excludeFromSemantics: true)),
+          child: const CxHero(),
         ),
       ),
       if (d != null)
@@ -180,23 +171,23 @@ class _HomeScreenState extends State<HomeScreen> {
             alignment: Alignment.topCenter,
             minHeight: 52,
             maxHeight: 52,
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 28), child: _BatteryTab(percent: batt, word: _linkWord(), warn: offline, status: _status(s))),
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: Cx.s5), child: _BatteryTab(percent: batt, word: _linkWord(), warn: offline, status: _status(s))),
           ),
-        )
-      else
+        ),
       Semantics(
         button: true,
         label: 'Find a place. Opens the map',
         excludeSemantics: true,
-        child: GestureDetector(
-          onTap: () => push(context, const MyMapScreen()),
+        child: CxPress(
+          onTap: () => push(context, const MyMapScreen(search: true)),
+          scale: .98,
           child: Container(
-            height: 52,
-            padding: const EdgeInsets.only(left: 20, right: 8),
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.only(left: 20, right: Cx.s2),
             decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(26)),
             child: Row(children: [
               Icon(Icons.search, size: 22, color: Cx.faintC),
-              SizedBox(width: 12),
+              const SizedBox(width: Cx.s3),
               Expanded(child: Text('Find a place', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w500, color: Cx.faintC))),
               SizedBox(width: 44, height: 44, child: Icon(Icons.map_outlined, size: 22, color: Cx.faintC)),
             ]),
@@ -204,26 +195,28 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       if (d == null)
-        _WideTile(title: 'Set up glasses', sub: 'A sighted helper guides you through five steps', icon: Icons.arrow_forward, onTap: () => push(context, const SetupIntroScreen()))
+        _WideTile(title: 'Set up glasses', sub: 'A sighted helper guides you through five steps', icon: Icons.arrow_forward, nudge: true, onTap: () => push(context, const SetupIntroScreen()))
       else if (offline)
         _WideTile(title: 'Glasses are offline', sub: 'Turn on internet sharing on this phone', icon: Icons.wifi_off, bad: true, onTap: () => push(context, const InternetScreen()))
       else if (offer != null)
         _WideTile(title: 'Update ready', sub: 'Tap to read what happens and install', icon: Icons.download, onTap: _update),
       if (d != null) _TalkTile(onTap: _talk),
-      SizedBox(
-        height: 128,
-        child: Row(children: [
+      // Both tiles share one height: the mockup's 128 scaled to this phone, taller if large text needs it.
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: _PeopleTile(s)),
-          const SizedBox(width: 10),
+          const SizedBox(width: Cx.pair),
           Expanded(child: _FollowTile(s)),
         ]),
       ),
       if (d != null)
-        Row(children: [
-          Expanded(child: _SafetyTile(d)),
-          const SizedBox(width: 10),
-          _PauseTile(onTap: _pause),
-        ]),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: _SafetyTile(d)),
+            const SizedBox(width: Cx.pair),
+            _PauseTile(onTap: _pause),
+          ]),
+        ),
       if (note != null) CxNotice(note!),
     ]);
   }
@@ -240,11 +233,18 @@ class _BatteryTab extends StatelessWidget {
         label: 'Battery $percent percent. $word',
         value: '$percent',
         excludeSemantics: true,
-        child: Stack(alignment: Alignment.bottomLeft, children: [
-          Positioned(left: 0, right: 0, bottom: 0, child: Container(height: 6, decoration: const BoxDecoration(color: Color(0xFF1B241C), borderRadius: BorderRadius.vertical(top: Radius.circular(4))))),
-          FractionallySizedBox(
-            widthFactor: (percent.clamp(0, 100)) / 100,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: percent.clamp(0, 100).toDouble()),
+          duration: Mo.reduced(context) ? Duration.zero : const Duration(milliseconds: 900),
+          curve: Mo.emphasized,
+          builder: (context, v, _) => _fill(context, v),
+        ),
+      );
+
+  Widget _fill(BuildContext context, double v) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        // The label keeps the full width; only the yellow bar under it grows to the real charge.
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -260,36 +260,44 @@ class _BatteryTab extends StatelessWidget {
                   ),
                   Text.rich(
                     TextSpan(children: [
-                      TextSpan(text: '$percent', style: const TextStyle(fontFamily: 'Anton', fontSize: 40, height: 1, letterSpacing: .8, color: Cx.accent)),
+                      TextSpan(text: '${v.round()}', style: const TextStyle(fontFamily: 'Anton', fontSize: 40, height: 1, letterSpacing: .8, color: Cx.accent)),
                       const TextSpan(text: '%', style: TextStyle(fontFamily: 'Anton', fontSize: 20, height: 1, color: Cx.accent)),
                     ]),
                     strutStyle: const StrutStyle(fontFamily: 'Anton', fontSize: 40, height: 1, forceStrutHeight: true),
                   ),
                 ]),
               ),
-              Container(height: 6, decoration: const BoxDecoration(color: Cx.accent, borderRadius: BorderRadius.vertical(top: Radius.circular(4)))),
+              Stack(children: [
+                Container(height: 6, decoration: const BoxDecoration(color: Color(0xFF1B241C), borderRadius: BorderRadius.vertical(top: Radius.circular(4)))),
+                FractionallySizedBox(
+                  widthFactor: (v / 100).clamp(0.0, 1.0),
+                  child: Container(height: 6, decoration: const BoxDecoration(color: Cx.accent, borderRadius: BorderRadius.vertical(top: Radius.circular(4)))),
+                ),
+              ]),
             ]),
-          ),
-        ]),
       );
 }
 
 class _WideTile extends StatelessWidget {
-  const _WideTile({required this.title, required this.sub, required this.icon, required this.onTap, this.bad = false});
+  const _WideTile({required this.title, required this.sub, required this.icon, required this.onTap, this.bad = false, this.nudge = false});
   final String title, sub;
   final IconData icon;
   final VoidCallback onTap;
   final bool bad;
+
+  /// The arrow drifts right now and then: this is the next thing to do.
+  final bool nudge;
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: '$title. $sub',
         excludeSemantics: true,
-        child: GestureDetector(
+        child: CxPress(
           onTap: onTap,
+          scale: .97,
           child: Container(
-            height: 76,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            constraints: const BoxConstraints(minHeight: 76),
+            padding: const EdgeInsets.symmetric(horizontal: Cx.s4, vertical: Cx.s3),
             decoration: BoxDecoration(
                 color: bad ? Cx.surface : Cx.accent,
                 borderRadius: BorderRadius.circular(Cx.tileRadius),
@@ -297,13 +305,26 @@ class _WideTile extends StatelessWidget {
             child: Row(children: [
               Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Anton', fontSize: bad ? 26 : 28, height: 1, letterSpacing: .8, color: bad ? Cx.danger : Cx.ground)),
+                  Text(title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2), style: TextStyle(fontFamily: 'Anton', fontSize: Cx.sz(bad ? 26 : 28), height: 1, letterSpacing: .8, color: bad ? Cx.danger : Cx.ground)),
                   const SizedBox(height: 5),
                   Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w500, color: bad ? Cx.mutedC : Cx.ground)),
                 ]),
               ),
-              const SizedBox(width: 14),
-              Container(width: 44, height: 44, decoration: BoxDecoration(color: bad ? Cx.danger : Cx.ground, borderRadius: BorderRadius.circular(14)), child: Icon(icon, size: 22, color: bad ? Cx.ground : Cx.accent)),
+              const SizedBox(width: Cx.s3),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: bad ? Cx.danger : Cx.ground, borderRadius: BorderRadius.circular(14)),
+                child: CxLoop(
+                  on: nudge,
+                  times: 3,
+                  period: const Duration(milliseconds: 2400),
+                  builder: (context, t) {
+                    final p = t < .3 ? Curves.easeInOut.transform(t / .3) : 0.0; // a short drift, then rest
+                    return Transform.translate(offset: Offset(math.sin(p * math.pi) * 5, 0), child: Icon(icon, size: 22, color: bad ? Cx.ground : Cx.accent));
+                  },
+                ),
+              ),
             ]),
           ),
         ),
@@ -320,17 +341,19 @@ class _GoTile extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
-        child: GestureDetector(
+        child: CxPress(
           onTap: onTap,
+          scale: .96,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            constraints: BoxConstraints(minHeight: Cx.sz(128)),
+            padding: Cx.pad,
             clipBehavior: Clip.hardEdge,
             decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
             child: Stack(children: [
-              Positioned.fill(child: child),
+              child,
               Positioned(
-                top: -2,
-                right: -4,
+                top: 0,
+                right: 0,
                 child: Container(
                     width: 30,
                     height: 30,
@@ -355,8 +378,9 @@ class _PeopleTile extends StatelessWidget {
       onTap: () => ShellNav.go(AppTab.people, context),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text('MY PEOPLE', style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12, height: 1.0, letterSpacing: 1.7, color: Cx.faintC)),
+        const SizedBox(height: Cx.s3),
         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(n.toString().padLeft(2, '0'), style: const TextStyle(fontFamily: 'Anton', fontSize: 44, height: .95, letterSpacing: .9, color: Cx.text)),
+          CxCount(n, pad: 2, style: TextStyle(fontFamily: 'Anton', fontSize: Cx.sz(44), height: .95, letterSpacing: .9, color: Cx.text)),
           const SizedBox(height: 6),
           SizedBox(
             height: 28,
@@ -391,7 +415,7 @@ class _FollowTile extends StatelessWidget {
       onTap: () => f == null ? push(context, const MyMapScreen()) : ShellNav.go(AppTab.following, context),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text(f == null ? 'WHERE I AM' : 'FOLLOWING', style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12, height: 1.0, letterSpacing: 1.7, color: Cx.faintC)),
-        const Icon(Icons.place_outlined, size: 26, color: Cx.accent),
+        const Padding(padding: EdgeInsets.symmetric(vertical: Cx.s2), child: Icon(Icons.place_outlined, size: 26, color: Cx.accent)),
         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(f == null ? 'My location' : f.ownerEmail, maxLines: 1, overflow: TextOverflow.ellipsis, style: Cx.strong),
           Text(f == null ? 'See and share' : 'Where they are', style: Cx.small.copyWith(color: Cx.mutedC)),
@@ -415,8 +439,8 @@ class _SafetyTile extends StatelessWidget {
     };
     final color = ok ? Cx.accent : (d.safety == 'FAULT' ? Cx.danger : Cx.faintC);
     return Container(
-      height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      constraints: const BoxConstraints(minHeight: 72),
+      padding: const EdgeInsets.symmetric(horizontal: Cx.s4, vertical: Cx.s3),
       decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
       child: Semantics(
         container: true,
@@ -430,10 +454,21 @@ class _SafetyTile extends StatelessWidget {
               Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Cx.strong),
             ]),
           ),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (final h in const [14.0, 22.0, 30.0, 34.0, 30.0, 22.0, 14.0])
-              Container(width: 8, height: h, margin: const EdgeInsets.only(left: 4), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
-          ]),
+          // Working normally: the bars breathe in a slow wave a few times, then rest. Anything else: they stand still.
+          CxLoop(
+            on: ok,
+            times: 3,
+            period: const Duration(milliseconds: 2200),
+            builder: (context, t) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              for (var i = 0; i < 7; i++)
+                Container(
+                  width: Cx.sz(7),
+                  height: const [14.0, 22.0, 30.0, 34.0, 30.0, 22.0, 14.0][i] * (ok ? .7 + .3 * math.sin((t - i / 7) * math.pi).abs() : 1),
+                  margin: const EdgeInsets.only(left: 4),
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+                ),
+            ]),
+          ),
         ]),
       ),
     );
@@ -475,11 +510,12 @@ class _PauseTile extends StatelessWidget {
         button: true,
         label: 'Pause the assistant',
         excludeSemantics: true,
-        child: GestureDetector(
+        child: CxPress(
           onTap: onTap,
+          scale: .94,
           child: Container(
-            width: 88,
-            height: 72,
+            width: Cx.sz(88),
+            constraints: const BoxConstraints(minHeight: 72),
             decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
             child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.pause_circle_outline, size: 24, color: Cx.accent),
@@ -492,161 +528,6 @@ class _PauseTile extends StatelessWidget {
 }
 
 /// Where I am. A map needs a tile provider, so this draws the position and offers Open in Maps.
-class MyMapScreen extends StatefulWidget {
-  const MyMapScreen({super.key});
-  @override
-  State<MyMapScreen> createState() => _MyMapScreenState();
-}
-
-class _MyMapScreenState extends State<MyMapScreen> {
-  Point? p;
-  String? msg;
-  bool busy = false;
-
-  Future<void> _locate() async {
-    setState(() {
-      busy = true;
-      msg = null;
-    });
-    final s = SessionScope.of(context);
-    final got = await s.services.location.current();
-    if (!mounted) return;
-    if (got == null) {
-      setState(() {
-        busy = false;
-        msg = 'Location is off or not allowed. Turn it on in your phone settings, then try again.';
-      });
-      return;
-    }
-    try {
-      await s.api.putLocation(s.token!, got.lat, got.lon, got.accuracy);
-      if (mounted) msg = 'Shared with the people you allowed.';
-    } on ApiException catch (e) {
-      if (mounted) msg = e.message;
-    }
-    if (mounted) setState(() {
-      p = got;
-      busy = false;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = SessionScope.of(context);
-    final sharing = s.links.owned.where((c) => c.state == 'active' && c.location).toList();
-    return Scaffold(
-      body: Stack(children: [
-        Positioned(top: 0, left: 0, right: 0, height: 520, child: Semantics(label: 'Map placeholder showing your position', image: true, child: CustomPaint(painter: _MapPainter(found: p != null)))),
-        Positioned(
-          top: math.max(MediaQuery.of(context).padding.top, 28),
-          left: Cx.margin,
-          right: Cx.margin,
-          child: const Row(children: [CxBack()]),
-        ),
-        Positioned(
-          left: 8,
-          right: 8,
-          bottom: 8 + MediaQuery.of(context).padding.bottom,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-            decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(32), border: Border.all(color: Cx.lineC)),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(p == null ? 'YOU · NOT FOUND YET' : 'YOU · UPDATED NOW', style: Cx.label),
-              const SizedBox(height: 6),
-              Semantics(
-                liveRegion: true,
-                child: Text(p == null ? 'WHERE I AM' : '${p!.lat.toStringAsFixed(4)}, ${p!.lon.toStringAsFixed(4)}', style: const TextStyle(fontFamily: 'Anton', fontSize: 28, height: 1, letterSpacing: .84, color: Cx.text)),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(color: Cx.ground, borderRadius: BorderRadius.circular(22)),
-                child: Row(children: [
-                  SizedBox(
-                    width: 34.0 + math.max(0, math.min(sharing.length, 3) - 1) * 24,
-                    height: 34,
-                    child: Stack(children: [
-                      for (var i = 0; i < math.min(sharing.length, 3); i++)
-                        Positioned(
-                          left: i * 24.0,
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: i == 0 ? Cx.accent : const Color(0xFF34463A), border: Border.all(color: Cx.ground, width: 2)),
-                            child: Text(initials(sharing[i].label), style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 12, fontWeight: FontWeight.w700, color: i == 0 ? Cx.ground : Cx.text)),
-                          ),
-                        ),
-                    ]),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(sharing.isEmpty ? 'Nobody can see this' : '${sharing.length} ${sharing.length == 1 ? 'person' : 'people'} can see this', style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, fontWeight: FontWeight.w600, color: Cx.text)),
-                      if (sharing.isNotEmpty) Text(sharing.map((c) => c.label).join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: Cx.small),
-                    ]),
-                  ),
-                  Semantics(
-                    button: true,
-                    label: 'Manage who can see my location',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                        onTap: () => ShellNav.go(AppTab.people, context),
-                        child: const SizedBox(height: 44, child: Center(child: Text('Manage', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w600, color: Cx.accent))))),
-                  ),
-                ]),
-              ),
-              if (msg != null) ...[const SizedBox(height: 12), CxNotice(msg!)],
-              const SizedBox(height: 14),
-              CxButton(p == null ? 'Find and share my location' : 'Update and share', onTap: _locate, busy: busy, icon: Icons.near_me_outlined),
-              const SizedBox(height: 10),
-              CxButton('Say where I am',
-                  outline: true,
-                  onTap: () => s.services.speaker.say(p == null
-                      ? 'I have not found your position yet. Press Find and share my location first.'
-                      : 'Your position is found, accurate to about ${p!.accuracy.round()} metres. ${sharing.isEmpty ? 'Nobody can see it.' : '${sharing.length} people can see it.'}')),
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(child: CxButton('Open in Maps', outline: true, onTap: p == null ? null : () => s.services.opener.open(Uri.parse('https://maps.google.com/?q=${p!.lat},${p!.lon}')))),
-                const SizedBox(width: 10),
-                Expanded(child: CxButton('Clear history', outline: true, onTap: () => push(context, const PrivacyScreen(owner: true)))),
-              ]),
-            ]),
-          ),
-        ),
-      ]),
-    );
-  }
-}
-
-class _MapPainter extends CustomPainter {
-  const _MapPainter({required this.found});
-  final bool found;
-  @override
-  void paint(Canvas c, Size s) {
-    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF0F130F));
-    final road = Paint()..color = const Color(0xFF1A221B)..strokeWidth = 16..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
-    final lane = Paint()..color = const Color(0xFF141B15)..strokeWidth = 6..strokeCap = StrokeCap.round..style = PaintingStyle.stroke;
-    for (final y in [120.0, 260.0, 400.0]) {
-      c.drawLine(Offset(-10, y), Offset(s.width + 10, y + 30), road);
-    }
-    for (final x in [70.0, 210.0, 330.0]) {
-      c.drawLine(Offset(x, -10), Offset(x - 40, s.height + 10), road);
-    }
-    for (final y in [60.0, 190.0, 330.0, 460.0]) {
-      c.drawLine(Offset(-10, y), Offset(s.width + 10, y - 20), lane);
-    }
-    if (found) {
-      c.drawCircle(const Offset(215, 285), 34, Paint()..color = Cx.accent.withValues(alpha: .16));
-      c.drawCircle(const Offset(215, 285), 13, Paint()..color = Cx.accent);
-      c.drawCircle(const Offset(215, 285), 13, Paint()..color = Cx.ground..style = PaintingStyle.stroke..strokeWidth = 4);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _MapPainter old) => old.found != found;
-}
-
 /// "Share your internet": steps for iPhone or Android and a test. Used on its own and inside helper mode.
 class InternetBody extends StatefulWidget {
   const InternetBody({super.key, this.onContinue});
@@ -693,31 +574,8 @@ class _InternetBodyState extends State<InternetBody> {
         : [('Open Settings, then Personal Hotspot', 'On your iPhone'), ('Turn on Allow Others to Join', 'Tap Trust if the phone asks')];
     final status = reachable == null ? (cable ? 'Not tested yet' : 'Cable not plugged in') : (reachable! ? 'Reachable' : 'Not reachable yet');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(26)),
-        child: Row(children: [
-          for (final e in const {false: 'iPhone', true: 'Android'}.entries)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: android == e.key,
-                label: '${e.value}${android == e.key ? ', current' : ''}',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: () => setState(() => android = e.key),
-                  child: Container(
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: android == e.key ? Cx.accent : Colors.transparent, borderRadius: BorderRadius.circular(22)),
-                    child: Text(e.value, style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, fontWeight: FontWeight.w700, color: android == e.key ? Cx.ground : Cx.faintC)),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-      ),
-      const SizedBox(height: 14),
+      CxSegmented(label: 'Your phone', options: const ['iPhone', 'Android'], index: android ? 1 : 0, track: Cx.surface, onChanged: (i) => setState(() => android = i == 1)),
+      const SizedBox(height: Cx.gap),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
@@ -729,7 +587,7 @@ class _InternetBodyState extends State<InternetBody> {
           CxStep(3, steps[1].$1, steps[1].$2),
         ]),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: Cx.gap),
       CxTile(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('CHECK FROM THE GLASSES', style: Cx.label),
@@ -737,9 +595,20 @@ class _InternetBodyState extends State<InternetBody> {
         Semantics(
           liveRegion: true,
           child: Row(children: [
-            ExcludeSemantics(child: Container(width: 12, height: 12, decoration: BoxDecoration(shape: BoxShape.circle, color: reachable == true ? Cx.accent : Cx.danger))),
+            ExcludeSemantics(
+                child: CxPulse(
+                    on: busy,
+                    color: Cx.accent,
+                    spread: 8,
+                    rings: 1,
+                    period: const Duration(milliseconds: 1100),
+                    child: AnimatedContainer(
+                        duration: Mo.of(context, Mo.base),
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: busy ? Cx.faintC : (reachable == true ? Cx.accent : Cx.danger))))),
             const SizedBox(width: 10),
-            Text(status, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
+            Text(busy ? 'Testing' : status, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
           ]),
         ),
         const SizedBox(height: 10),

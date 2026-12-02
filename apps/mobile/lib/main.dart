@@ -11,7 +11,6 @@ import 'shell.dart';
 import 'screens/intro.dart';
 import 'screens/welcome.dart';
 import 'session.dart';
-import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -96,9 +95,12 @@ class _CortexAppState extends State<CortexApp> {
       builder: (context, child) => ListenableBuilder(
         listenable: session.prefs,
         builder: (context, _) {
-          if (Cx.high != session.prefs.highContrast) {
+          final width = MediaQuery.sizeOf(context).width;
+          final wasW = Cx.w;
+          Cx.measure(width);
+          if (Cx.high != session.prefs.highContrast || wasW != Cx.w) {
             Cx.high = session.prefs.highContrast;
-            // Colours are read when a widget builds, so ask everything on screen to build again.
+            // Colours and sizes are read when a widget builds, so ask everything on screen to build again.
             WidgetsBinding.instance.addPostFrameCallback((_) {
               void again(Element e) {
                 e.markNeedsBuild();
@@ -123,33 +125,43 @@ class _CortexAppState extends State<CortexApp> {
 }
 
 /// Chooses the root screen from the session. Pushed screens sit above it, so
-/// sign-in pops back to this gate and it swaps to Home.
+/// sign-in pops back to this gate and it swaps to Home (with a cross-fade, not a cut).
 class _Gate extends StatelessWidget {
   const _Gate();
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
-    final Widget root = switch (s.phase) {
-      // the logo builds itself while the session loads, then the first screen fades in over it
-      Phase.loading => const Scaffold(body: Center(child: CxLogo(size: 72, animate: true))),
-      Phase.signedIn => const Shell(),
-      Phase.signedOut when s.expired => const SignedOutScreen(),
-      Phase.signedOut => s.introSeen ? const WelcomeScreen() : const IntroScreen(),
+    final (String key, Widget page) = switch (s.phase) {
+      Phase.loading => ('loading', const _Splash()),
+      Phase.signedIn => ('in', const Shell()),
+      Phase.signedOut when s.expired => ('expired', const SignedOutScreen()),
+      Phase.signedOut => s.introSeen ? ('welcome', const WelcomeScreen()) : ('intro', const IntroScreen()),
     };
     return AnimatedSwitcher(
-      duration: Motion.of(context, const Duration(milliseconds: 420)),
-      switchInCurve: Motion.enter,
-      switchOutCurve: Motion.exit,
+      duration: Mo.reduced(context) ? Duration.zero : Mo.slow,
+      switchInCurve: Mo.emphasized,
+      switchOutCurve: Mo.accelerate,
       // only the new root is read by a screen reader or takes taps while the old one fades out
-      transitionBuilder: (c, a) {
-        final incoming = c.key == ValueKey(root.runtimeType);
-        return FadeTransition(
-          opacity: a,
-          alwaysIncludeSemantics: incoming,
-          child: incoming ? c : ExcludeSemantics(child: IgnorePointer(child: c)),
-        );
+      transitionBuilder: (child, a) {
+        final incoming = child.key == ValueKey(key);
+        final w = FadeTransition(
+            opacity: a,
+            alwaysIncludeSemantics: incoming,
+            child: ScaleTransition(scale: Tween<double>(begin: .985, end: 1).animate(a), child: child));
+        return incoming ? w : ExcludeSemantics(child: IgnorePointer(child: w));
       },
-      child: KeyedSubtree(key: ValueKey(root.runtimeType), child: root),
+      child: KeyedSubtree(key: ValueKey(key), child: page),
     );
   }
+}
+
+/// Shown while the saved sign-in is checked: the mark builds itself once, then holds.
+class _Splash extends StatelessWidget {
+  const _Splash();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Semantics(label: 'Asirive Cortex, loading', child: const CxLogo(size: 72, animate: true)),
+        ),
+      );
 }

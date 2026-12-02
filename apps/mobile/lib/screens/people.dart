@@ -52,28 +52,29 @@ class _PeopleScreenState extends State<PeopleScreen> {
     final s = SessionScope.of(context);
     final active = s.links.owned.where((c) => c.state == 'active').toList();
     final waiting = s.links.owned.where((c) => c.state == 'pending').toList();
-    return CxScreen(tab: true, children: [
+    return CxScreen(tab: true, onRefresh: s.refresh, children: [
       const CxTop(back: false, lead: CxTitle('My people', size: 36, height: 1.05)),
-      const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: CxText('Chosen by you. You decide what each one can see.')),
-      CxSection('Companions · ${active.length}', top: 6),
+      const CxText('Chosen by you. You decide what each one can see.'),
+      CxSection('Companions · ${active.length}'),
       if (active.isEmpty) const CxTile(child: CxText('Nobody yet. Invite someone you trust.')),
       for (final c in active)
         Semantics(
           button: true,
           label: '${c.label}. ${c.location ? 'Sees where you are.' : 'Cannot see where you are.'} ${c.call ? 'Can call.' : 'Cannot call.'}',
           excludeSemantics: true,
-          child: GestureDetector(
+          child: CxPress(
             onTap: () => push(context, GrantsScreen(link: c)),
+            scale: .97,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: Cx.pad,
               decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(Cx.tileRadius)),
               child: Row(children: [
-                CxAvatar(c.label, yellow: active.first == c, size: 52, fontSize: 17),
-                const SizedBox(width: 14),
+                Hero(tag: 'avatar-${c.id}', child: CxAvatar(c.label, yellow: active.first == c, size: Cx.sz(52), fontSize: Cx.sz(17))),
+                const SizedBox(width: Cx.s3),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(c.label, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 18, fontWeight: FontWeight.w700, color: Cx.text)),
-                    const SizedBox(height: 7),
+                    Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 18, fontWeight: FontWeight.w700, color: Cx.text)),
+                    const SizedBox(height: Cx.s2),
                     Wrap(spacing: 6, runSpacing: 6, children: [CxChip(c.location ? 'Location' : 'No location', on: c.location), CxChip(c.call ? 'Calls' : 'No calls', on: c.call)]),
                   ]),
                 ),
@@ -82,10 +83,10 @@ class _PeopleScreenState extends State<PeopleScreen> {
             ),
           ),
         ),
-      if (waiting.isNotEmpty) CxSection('${waiting.length} invite${waiting.length == 1 ? '' : 's'} waiting', top: 6),
+      if (waiting.isNotEmpty) CxSection('${waiting.length} invite${waiting.length == 1 ? '' : 's'} waiting'),
       for (final c in waiting)
         CxDashed(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: Cx.pad,
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -98,7 +99,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
               button: true,
               label: 'Cancel invite for ${c.label}',
               excludeSemantics: true,
-              child: GestureDetector(
+              child: CxPress(
                 onTap: () async {
                   try {
                     await s.api.revoke(s.token!, c.id);
@@ -173,19 +174,26 @@ class _InviteScreenState extends State<InviteScreen> {
         child: Row(children: [
           ExcludeSemantics(
             child: Container(
-              width: 96,
-              height: 96,
-              color: Colors.white,
+              width: Cx.sz(96),
+              height: Cx.sz(96),
               padding: const EdgeInsets.all(6),
-              child: i == null ? const Icon(Icons.qr_code_2, size: 80, color: Color(0xFFB0B0B0)) : QrImageView(data: i.link, size: 84, padding: EdgeInsets.zero),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+              child: AnimatedSwitcher(
+                duration: Mo.reduced(context) ? Duration.zero : Mo.slow,
+                switchInCurve: Curves.easeOutBack,
+                transitionBuilder: (child, a) => ScaleTransition(scale: Tween(begin: .6, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: child)),
+                child: i == null
+                    ? const FittedBox(key: ValueKey('none'), child: Icon(Icons.qr_code_2, color: Color(0xFFB0B0B0)))
+                    : QrImageView(key: const ValueKey('qr'), data: i.link, padding: EdgeInsets.zero),
+              ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: Cx.s4),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(i == null ? 'SCAN IN PERSON' : 'CODE · SHOWN ONCE', style: Cx.label),
               const SizedBox(height: 6),
-              Text(i == null ? 'asirive://companion?code=…' : i.code, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: i == null ? 13 : 22, height: 1.3, color: Cx.accent, letterSpacing: i == null ? 0 : 3)),
+              Text(i == null ? 'asirive://companion?code=…' : i.code, maxLines: 2, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: i == null ? 13 : 22, height: 1.3, color: Cx.accent, letterSpacing: i == null ? 0 : 3)),
               const SizedBox(height: 6),
               Text(i == null ? 'Or send the link below.' : 'Give them this code, or let them scan.', style: Cx.small),
             ]),
@@ -275,23 +283,23 @@ class _GrantsScreenState extends State<GrantsScreen> {
     return CxScreen(children: [
       const CxTop(title: 'Companion'),
       Row(children: [
-        CxAvatar(name, size: 72, yellow: true, fontSize: 24),
-        const SizedBox(width: 16),
+        Hero(tag: 'avatar-${widget.link.id}', child: CxAvatar(name, size: Cx.sz(72), yellow: true, fontSize: Cx.sz(24))),
+        const SizedBox(width: Cx.s4),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            CxTitle(name, size: 40),
+            CxTitle(name, size: 40, oneLine: true),
             const SizedBox(height: 8),
             Text('COMPANION', style: Cx.label),
           ]),
         ),
       ]),
-      CxSection('$name can', top: 10),
+      CxSection('$name can'),
       CxList(children: [
         CxSwitch(label: 'See my location', detail: 'Where I am now and my last few minutes. Kept up to 30 days.', tall: true, value: loc, onChanged: (v) => _save(v, call)),
         CxSwitch(label: 'Call me', detail: 'Rings my phone. I can always decline.', tall: true, value: call, onChanged: (v) => _save(loc, v)),
       ]),
       CxDashed(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: Cx.pad,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('NEVER SHARED', style: Cx.label),
           SizedBox(height: 6),

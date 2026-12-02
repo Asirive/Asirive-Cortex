@@ -80,6 +80,8 @@ void main() {
     expect(await store.read('token'), 'tok');
     await t.tap(find.bySemanticsLabel(RegExp('Settings')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Sign out'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Sign out'));
     await t.pumpAndSettle();
     expect(await store.read('token'), isNull);

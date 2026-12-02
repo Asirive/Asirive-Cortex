@@ -216,16 +216,22 @@ class _Rb extends StatelessWidget {
         toggled: color == null ? on : null,
         label: semantic ?? label,
         excludeSemantics: true,
-        child: GestureDetector(
+        child: CxPress(
           onTap: onTap,
+          scale: .9,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color ?? (on ? Cx.accent : Cx.surface), border: color == null && !on ? Border.all(color: Cx.outlineC, width: 1.5) : null),
-              child: Icon(icon, size: 30, color: color != null || on ? Cx.ground : Cx.text),
+            AnimatedContainer(
+              duration: Mo.of(context, Mo.base),
+              curve: Mo.emphasized,
+              width: Cx.sz(size),
+              height: Cx.sz(size),
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color ?? (on ? Cx.accent : Cx.surface),
+                  border: Border.all(color: color == null && !on ? Cx.outlineC : Colors.transparent, width: 1.5)),
+              child: CxSwitcher(alignment: Alignment.center, child: Icon(icon, key: ValueKey(icon), size: Cx.sz(30), color: color != null || on ? Cx.ground : Cx.text)),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: Cx.s2),
             Text(label, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w600, color: Cx.text)),
           ]),
         ),
@@ -234,10 +240,15 @@ class _Rb extends StatelessWidget {
 
 const _coral = Color(0xFFFF6B5E);
 
-Widget _bigAvatar(String name, {bool halo = false}) => ExcludeSemantics(
-      child: Container(
-        width: 132,
-        height: 132,
+/// The big initials disc. While the call is being made or is ringing, rings pulse out from it.
+Widget _bigAvatar(String name, {bool halo = false, bool pulse = false}) => ExcludeSemantics(
+      child: CxPulse(
+        on: pulse,
+        color: Cx.accent,
+        spread: Cx.sz(44),
+        child: Container(
+        width: Cx.sz(132),
+        height: Cx.sz(132),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -246,7 +257,17 @@ Widget _bigAvatar(String name, {bool halo = false}) => ExcludeSemantics(
               ? [BoxShadow(color: Cx.surface, spreadRadius: 14), BoxShadow(color: Cx.lineC, spreadRadius: 15), BoxShadow(color: Color(0xFF0F150F), spreadRadius: 32)]
               : null,
         ),
-        child: Text(initials(name), style: const TextStyle(fontFamily: 'Anton', fontSize: 52, color: Cx.ground)),
+        child: Text(initials(name), style: TextStyle(fontFamily: 'Anton', fontSize: Cx.sz(52), color: Cx.ground)),
+      ),
+      ),
+    );
+
+/// A name or email at display size, always on one line: long ones shrink to fit instead of wrapping mid-word.
+Widget _bigName(String name) => Semantics(
+      header: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(name.toUpperCase(), maxLines: 1, textAlign: TextAlign.center, style: Cx.display.copyWith(fontSize: Cx.sz(52), color: Cx.text, letterSpacing: 1.5)),
       ),
     );
 
@@ -308,30 +329,30 @@ class _CallScreenState extends State<CallScreen> {
           return PopScope(
             canPop: over,
             child: CxScreen(children: [
-              const SizedBox(height: 62),
+              SizedBox(height: Cx.sz(40)),
               Center(child: Text('VOICE CALL · NOT RECORDED', style: Cx.label)),
-              const SizedBox(height: 12),
-              Center(child: _bigAvatar(widget.name)),
-              const SizedBox(height: 12),
-              Center(child: Semantics(header: true, child: Text(widget.name.toUpperCase(), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: Cx.display.copyWith(fontSize: 52, color: Cx.text, letterSpacing: 1.5)))),
+              SizedBox(height: Cx.sz(28)),
+              Center(child: _bigAvatar(widget.name, pulse: ctl.phase == CallPhase.starting || ctl.phase == CallPhase.ringing)),
+              SizedBox(height: Cx.sz(28)),
+              Center(child: _bigName(widget.name)),
               Center(
                 child: Semantics(
                   liveRegion: true,
                   label: connected ? 'Call time ${_dur()}' : status,
                   excludeSemantics: true,
-                  child: Text(status, textAlign: TextAlign.center, style: connected ? const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 24, letterSpacing: 1.4, color: Cx.accent) : Cx.body.copyWith(fontSize: 18, color: over && ctl.phase == CallPhase.failed ? Cx.danger : Cx.mutedC)),
+                  child: CxSwitcher(alignment: Alignment.center, child: Text(status, key: ValueKey(connected ? 'clock' : status), textAlign: TextAlign.center, style: connected ? const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 24, letterSpacing: 1.4, color: Cx.accent) : Cx.body.copyWith(fontSize: 18, color: over && ctl.phase == CallPhase.failed ? Cx.danger : Cx.mutedC))),
                 ),
               ),
             ], bottom: [
               if (!over) ...[
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   _Rb(label: 'Mute', icon: ctl.muted ? Icons.mic_off : Icons.mic_none, on: ctl.muted, onTap: ctl.toggleMute),
-                  const SizedBox(width: 44),
+                  SizedBox(width: Cx.sz(44)),
                   _Rb(label: 'Speaker', icon: Icons.volume_up_outlined, on: ctl.speaker, onTap: ctl.toggleSpeaker),
                 ]),
-                const SizedBox(height: 30),
+                const SizedBox(height: Cx.s5),
                 Center(child: _Rb(label: 'End call', icon: Icons.call_end, color: _coral, size: 76, onTap: ctl.hangUp)),
-                const SizedBox(height: 36),
+                const SizedBox(height: Cx.s5),
               ] else
                 CxButton('Back', onTap: () => Navigator.of(context).pop()),
             ]),
@@ -379,20 +400,20 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
         if (!didPop) _decline();
       },
       child: CxScreen(children: [
-        const SizedBox(height: 62),
+        SizedBox(height: Cx.sz(40)),
         Center(child: Text('CORTEX VOICE CALL', style: Cx.label)),
-        const SizedBox(height: 26),
-        Center(child: _bigAvatar(name, halo: true)),
-        const SizedBox(height: 32),
-        Center(child: Semantics(header: true, child: Text(name.toUpperCase(), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: Cx.display.copyWith(fontSize: 52, color: Cx.text, letterSpacing: 1.5)))),
+        SizedBox(height: Cx.sz(44)),
+        Center(child: _bigAvatar(name, halo: true, pulse: true)),
+        SizedBox(height: Cx.sz(44)),
+        Center(child: _bigName(name)),
         Center(child: Text('is calling you', style: Cx.body.copyWith(fontSize: 18))),
       ], bottom: [
         Row(textDirection: TextDirection.rtl, mainAxisAlignment: MainAxisAlignment.center, children: [
           _Rb(label: 'Answer', semantic: 'Answer call from $name', icon: Icons.call, color: Cx.accent, onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => CallScreen(name: name, incoming: widget.call)))),
-          const SizedBox(width: 84),
+          SizedBox(width: Cx.sz(84)),
           _Rb(label: 'Decline', icon: Icons.call_end, color: _coral, onTap: _decline),
         ]),
-        const SizedBox(height: 40),
+        const SizedBox(height: Cx.s6),
       ]),
     );
   }

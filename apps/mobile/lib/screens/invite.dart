@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../scope.dart';
@@ -46,20 +48,12 @@ class _ScanScreenState extends State<ScanScreen> {
         title: 'Scan',
         trailing: ValueListenableBuilder<bool>(
           valueListenable: torch,
-          builder: (context, on, _) => Semantics(
-            button: true,
-            toggled: on,
+          builder: (context, on, _) => CxRound(
             label: on ? 'Torch, on' : 'Torch, off',
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: () => torch.value = !on,
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: on ? Cx.accent : Cx.surface, shape: BoxShape.circle, border: Border.all(color: Cx.outlineC, width: 1.5)),
-                child: Icon(on ? Icons.flashlight_on : Icons.flashlight_off_outlined, size: 20, color: on ? Cx.ground : Cx.text),
-              ),
-            ),
+            toggled: on,
+            fill: on ? Cx.accent : Cx.surface,
+            onTap: () => torch.value = !on,
+            child: CxSwitcher(alignment: Alignment.center, child: Icon(on ? Icons.flashlight_on : Icons.flashlight_off_outlined, key: ValueKey(on), size: 20, color: on ? Cx.ground : Cx.text)),
           ),
         ),
       ),
@@ -70,17 +64,32 @@ class _ScanScreenState extends State<ScanScreen> {
         label: 'Camera view',
         child: ClipRRect(
           borderRadius: BorderRadius.circular(Cx.tileRadius),
-          child: Container(
-            height: 320,
-            color: Cx.surface,
-            child: Stack(alignment: Alignment.center, children: [
-              Positioned.fill(child: s.services.scanView(context, _code, torch)),
-              const IgnorePointer(child: SizedBox(width: 200, height: 200, child: CustomPaint(painter: _Brackets()))),
-            ]),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              color: Cx.surface,
+              child: Stack(alignment: Alignment.center, children: [
+                Positioned.fill(child: s.services.scanView(context, _code, torch)),
+                // The frame breathes and a scan line sweeps across it while it looks for a code.
+                IgnorePointer(
+                  child: FractionallySizedBox(
+                    widthFactor: .62,
+                    heightFactor: .62,
+                    child: CxLoop(
+                      period: const Duration(milliseconds: 2000),
+                      builder: (context, t) => Transform.scale(
+                        scale: 1 + .025 * math.sin(t * 2 * math.pi),
+                        child: CustomPaint(painter: _Brackets(t)),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
           ),
         ),
       ),
-      Semantics(liveRegion: true, child: Text(status, textAlign: TextAlign.center, style: Cx.small)),
+      Semantics(liveRegion: true, child: CxSwitcher(alignment: Alignment.center, child: Text(status, key: ValueKey(status), textAlign: TextAlign.center, style: Cx.small))),
     ], bottom: [
       CxButton('Enter the code instead', onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const EnterCodeScreen()))),
     ]);
@@ -88,7 +97,8 @@ class _ScanScreenState extends State<ScanScreen> {
 }
 
 class _Brackets extends CustomPainter {
-  const _Brackets();
+  const _Brackets(this.t);
+  final double t;
   @override
   void paint(Canvas c, Size s) {
     final p = Paint()
@@ -96,7 +106,7 @@ class _Brackets extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.square;
-    const l = 46.0, m = 3.0;
+    final l = s.width * .23, m = 3.0;
     final w = s.width, h = s.height;
     c.drawPath(Path()..moveTo(m, l + m)..lineTo(m, m)..lineTo(l + m, m), p);
     c.drawPath(Path()..moveTo(w - l - m, m)..lineTo(w - m, m)..lineTo(w - m, l + m), p);
@@ -105,13 +115,14 @@ class _Brackets extends CustomPainter {
     final d = Paint()
       ..color = Cx.accent.withValues(alpha: .8)
       ..strokeWidth = 2;
-    for (double x = 24; x < 176; x += 10) {
-      c.drawLine(Offset(x, h / 2), Offset(x + 4, h / 2), d);
+    final y = h * (.15 + .7 * (.5 - .5 * math.cos(t * 2 * math.pi)));
+    for (double x = w * .12; x < w * .88; x += 10) {
+      c.drawLine(Offset(x, y), Offset(x + 4, y), d);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
+  bool shouldRepaint(covariant _Brackets old) => old.t != t;
 }
 
 class EnterCodeScreen extends StatefulWidget {
@@ -142,7 +153,6 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
   @override
   Widget build(BuildContext context) => CxScreen(children: [
         const CxTop(title: 'Invite code'),
-        const SizedBox(height: 12),
         const CxTitle('Enter your\ncode'),
         const CxText('Type the code from your invite.'),
         CxField(label: 'Invite code', controller: code, code: true, hint: 'XXXX-XXX', error: err, help: 'The code is on the invite, under the QR picture.', onSubmit: _go),
@@ -193,8 +203,7 @@ class _AcceptScreenState extends State<AcceptScreen> {
     final signedIn = s.token != null;
     return CxScreen(children: [
       const CxTop(logo: true, title: 'Invitation'),
-      const SizedBox(height: 8),
-      ExcludeSemantics(child: Container(width: 84, height: 84, decoration: const BoxDecoration(color: Cx.accent, shape: BoxShape.circle), child: const Icon(Icons.favorite, size: 36, color: Cx.ground))),
+      const CxIconBadge(Icons.favorite, round: true),
       const CxTitle('You are\ninvited'),
       const CxText('You can be there for them. They choose what you can see, and can change it or remove you at any time. Until they choose, you see nothing.'),
       CxTile(

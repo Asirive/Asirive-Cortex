@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../session.dart';
 import '../scope.dart';
 import '../services.dart';
 import '../theme.dart';
@@ -10,24 +11,6 @@ import '../widgets.dart';
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 String? _emailError(String v) => _emailRe.hasMatch(v.trim()) ? null : "That doesn't look like an email address.";
-
-/// 84px yellow rounded square with an icon, used on the "check your email" screens.
-class CxIconTile extends StatelessWidget {
-  const CxIconTile(this.icon, {super.key});
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.centerLeft,
-        child: ExcludeSemantics(
-          child: Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(color: Cx.accent, borderRadius: BorderRadius.circular(26)),
-            child: Icon(icon, size: 40, color: Cx.ground),
-          ),
-        ),
-      );
-}
 
 /// Yellow text link, 44px tall, centred or left.
 class CxYellowLink extends StatelessWidget {
@@ -40,11 +23,12 @@ class CxYellowLink extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CxPress(
           onTap: onTap,
+          scale: .97,
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
+            color: Colors.transparent,
             alignment: center ? Alignment.center : Alignment.centerLeft,
             padding: EdgeInsets.only(left: center ? 0 : 8),
             child: Text(label, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, fontWeight: FontWeight.w600, color: Cx.accent)),
@@ -108,9 +92,9 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => CxScreen(enter: true, children: [
-        const CxTop(back: false, logo: true, title: 'Asirive Cortex'),
-        const CxSpace(44),
+  Widget build(BuildContext context) => CxScreen(children: [
+        const CxTop(logo: true, title: 'Asirive Cortex'),
+        const CxSpace(Cx.s6),
         const CxTitle('Sign\nin', size: 64, height: .95),
         const CxText('Manage your glasses and the people who look after you.'),
         if (widget.notice != null) CxText(widget.notice!, color: Cx.text),
@@ -187,11 +171,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final invited = SessionScope.of(context).pendingInvite != null;
-    return CxScreen(enter: true, children: [
+    return CxScreen(children: [
       CxTop(title: invited ? 'Joining as a companion' : 'Step 1 of 3'),
       if (invited)
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: Cx.pad,
           decoration: BoxDecoration(color: Cx.accent, borderRadius: BorderRadius.circular(Cx.tileRadius)),
           child: Row(children: [
             ExcludeSemantics(child: Container(width: 44, height: 44, decoration: const BoxDecoration(color: Cx.ground, shape: BoxShape.circle), child: const Icon(Icons.favorite, color: Cx.accent, size: 22))),
@@ -204,7 +188,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
             ])),
           ]),
         ),
-      CxSpace(invited ? 6 : 26),
+      CxSpace(invited ? 0 : Cx.s5),
       CxTitle('Create\naccount', size: invited ? 48 : 52, height: .98),
       if (!invited) const CxText('One account for you, your glasses and the people you choose to share with.'),
       CxField(label: 'Email', controller: email, keyboard: TextInputType.emailAddress, autofill: const [AutofillHints.email], error: emailErr),
@@ -256,11 +240,10 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
     final invited = s.pendingInvite != null;
-    return CxScreen(enter: true, children: [
+    return CxScreen(children: [
       CxTop(title: invited ? 'Joining as a companion' : 'Step 2 of 3'),
-      const CxSpace(30),
-      const CxIconTile(Icons.mail_outline),
-      const CxSpace(10),
+      const CxSpace(Cx.s5),
+      const CxIconBadge(Icons.mail_outline),
       const CxTitle('Check\nyour email', size: 52, height: .98),
       Text.rich(TextSpan(style: Cx.body, children: [
         const TextSpan(text: 'We sent a link to '),
@@ -318,12 +301,13 @@ class _ForgotScreenState extends State<ForgotScreen> {
   @override
   Widget build(BuildContext context) {
     final s = SessionScope.of(context);
-    if (sent) {
-      return CxScreen(enter: true, children: [
+    return CxSwitcher(axis: Axis.horizontal, reverse: !sent, child: KeyedSubtree(key: ValueKey(sent), child: sent ? _sent(s) : _ask()));
+  }
+
+  Widget _sent(Session s) => CxScreen(children: [
         CxTop(title: 'Reset password', onBack: () => setState(() => sent = false)),
-        const CxSpace(30),
-        const CxIconTile(Icons.mail_outline),
-        const CxSpace(10),
+        const CxSpace(Cx.s5),
+        const CxIconBadge(Icons.mail_outline),
         const CxTitle('Link\nsent', size: 52, height: .98),
         const CxText('If that email has an account, a link is on its way. It works for one hour.'),
       ], bottom: [
@@ -331,10 +315,10 @@ class _ForgotScreenState extends State<ForgotScreen> {
         CxButton('Use a different email', outline: true, onTap: () => setState(() => sent = false)),
         CxYellowLink('Back to sign in', onTap: () => Navigator.of(context).maybePop()),
       ]);
-    }
-    return CxScreen(enter: true, children: [
+
+  Widget _ask() => CxScreen(children: [
       const CxTop(title: 'Reset password'),
-      const CxSpace(26),
+      const CxSpace(Cx.s5),
       const CxTitle('Forgot\npassword', size: 52, height: .98),
       const CxText('Enter your email. We will send a link to choose a new password.'),
       CxField(label: 'Email', controller: email, keyboard: TextInputType.emailAddress, onSubmit: _submit, error: err),
@@ -343,7 +327,6 @@ class _ForgotScreenState extends State<ForgotScreen> {
       CxButton('Send reset link', onTap: _submit, busy: busy),
       CxYellowLink('Back to sign in', onTap: () => Navigator.of(context).maybePop()),
     ]);
-  }
 }
 
 /// Opened from the reset link in the email (asirive://reset?token=...).
@@ -387,9 +370,9 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => CxScreen(enter: true, children: [
+  Widget build(BuildContext context) => CxScreen(children: [
         const CxTop(back: false, title: 'Reset password'),
-        const CxSpace(26),
+        const CxSpace(Cx.s5),
         const CxTitle('New\npassword', size: 52, height: .98),
         const CxText('Choose a new password for your account.'),
         CxField(label: 'New password', controller: pw, obscure: true, autofill: const [AutofillHints.newPassword], onSubmit: _save, error: err, help: 'At least 10 characters.'),
@@ -405,10 +388,10 @@ class EmailConfirmedScreen extends StatelessWidget {
   final bool ok;
   final String? message;
   @override
-  Widget build(BuildContext context) => CxScreen(enter: true, children: [
+  Widget build(BuildContext context) => CxScreen(children: [
         const CxTop(back: false, logo: true, title: 'Asirive Cortex'),
-        const CxSpace(30),
-        CxIconTile(ok ? Icons.check : Icons.error_outline),
+        const CxSpace(Cx.s5),
+        CxIconBadge(ok ? Icons.check : Icons.error_outline),
         CxTitle(ok ? 'Email\nconfirmed' : 'Link\nproblem', size: 52, height: .98),
         CxText(ok ? 'Thank you. Sign in to carry on.' : (message ?? 'This link is invalid or has expired. Ask for a new one.')),
       ], bottom: [
@@ -420,9 +403,9 @@ class EmailConfirmedScreen extends StatelessWidget {
 class SignedOutScreen extends StatelessWidget {
   const SignedOutScreen({super.key});
   @override
-  Widget build(BuildContext context) => CxScreen(enter: true, children: [
+  Widget build(BuildContext context) => CxScreen(children: [
         const CxTop(back: false, logo: true, title: 'Asirive Cortex'),
-        const CxSpace(60),
+        const CxSpace(Cx.s6),
         const CxTitle('You were\nsigned out', size: 52, height: .98),
         const Text('Sign in again to carry on. Your glasses keep working, and obstacle warnings are not affected.', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 17, height: 1.45, color: Cx.text)),
         CxTile(
