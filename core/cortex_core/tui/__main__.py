@@ -90,7 +90,10 @@ def live(a: argparse.Namespace) -> int:
     native_output_to(a.native_log)
     print(f"camera {cam_dev or 'none'} · mic {mic_dev or 'none'} · opening the engine (about 10 s)…\n"
           f"engine messages: {a.native_log}", flush=True)
-    config = json.loads(Path(a.engine_config).read_text())
+    from cortex_core.brain import prompt, tools as T
+
+    reg = (T.load(a.tools) if a.tools else T.load()) if a.nav else None
+    config = prompt.engine_config(json.loads(Path(a.engine_config).read_text()), reg)
     eng = Engine(a.lib, config)
     cam = mic = None
     session = listener = None

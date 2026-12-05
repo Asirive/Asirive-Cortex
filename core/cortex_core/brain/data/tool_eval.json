@@ -1,5 +1,5 @@
 {
-  "note": "M0 tool-call eval. expect: tool name or null (no call). args: each value must be found in the call's argument (case-insensitive substring); an empty dict = no argument checked. sg = Singlish phrasing.",
+  "note": "M0 tool-call eval. expect: tool name or null (no call). args: each value must be found in the call's argument (case-insensitive substring); an empty dict = no argument checked. sg = Singlish phrasing. mode/nav: the state the brain sends before the question (default mode IDLE, no nav), as \"[mode=...; nav...]\\n\" like the engine's ce_set_state; every expected tool is allowed in its case's mode.",
   "cases": [
     {"q": "When is bus 858 coming?", "expect": "bus_arrivals", "args": {"service": "858"}},
     {"q": "How long more for the 969?", "expect": "bus_arrivals", "args": {"service": "969"}, "sg": true},
@@ -16,13 +16,13 @@
     {"q": "Can find me a NTUC FairPrice nearby?", "expect": "search_places", "args": {"query": "fairprice"}, "sg": true},
     {"q": "How do I get to Ang Mo Kio Hub?", "expect": "search_places", "args": {"query": "ang mo kio"}},
     {"q": "Plan a trip to place p_1043.", "expect": "plan_trip", "args": {"place_id": "p_1043"}},
-    {"q": "Start the navigation.", "expect": "start_navigation", "args": {}},
-    {"q": "OK go, start guiding me.", "expect": "start_navigation", "args": {}, "sg": true},
-    {"q": "Stop navigating.", "expect": "stop_navigation", "args": {}},
-    {"q": "Cancel the route, I don't want to go already.", "expect": "stop_navigation", "args": {}, "sg": true},
-    {"q": "How far more to go?", "expect": "nav_status", "args": {}, "sg": true},
-    {"q": "What's my next turn?", "expect": "nav_status", "args": {}},
-    {"q": "How long until I arrive?", "expect": "nav_status", "args": {}},
+    {"q": "Start the navigation.", "expect": "start_navigation", "args": {}, "nav": "nav: trip planned to Northpoint City, not started"},
+    {"q": "OK go, start guiding me.", "expect": "start_navigation", "args": {}, "sg": true, "nav": "nav: trip planned to Northpoint City, not started"},
+    {"q": "Stop navigating.", "expect": "stop_navigation", "args": {}, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"},
+    {"q": "Cancel the route, I don't want to go already.", "expect": "stop_navigation", "args": {}, "sg": true, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"},
+    {"q": "How far more to go?", "expect": "nav_status", "args": {}, "sg": true, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"},
+    {"q": "What's my next turn?", "expect": "nav_status", "args": {}, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"},
+    {"q": "How long until I arrive?", "expect": "nav_status", "args": {}, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"},
     {"q": "Which bus stops are near me?", "expect": "nearby_bus_stops", "args": {}},
     {"q": "Got bus stop near here or not?", "expect": "nearby_bus_stops", "args": {}, "sg": true},
     {"q": "What buses stop at 59009?", "expect": "services_at_stop", "args": {"stop": "59009"}},
@@ -46,6 +46,13 @@
     {"q": "Shiok, thanks ah.", "expect": null, "sg": true},
     {"q": "Where are my keys?", "expect": "search_memory", "args": {"item": "key"}},
     {"q": "Eh where I put my wallet ah?", "expect": "search_memory", "args": {"item": "wallet"}, "sg": true},
-    {"q": "Have you seen my phone anywhere?", "expect": "search_memory", "args": {"item": "phone"}}
+    {"q": "Have you seen my phone anywhere?", "expect": "search_memory", "args": {"item": "phone"}},
+    {"q": "Which bus is this in front of me? Read the number.", "expect": "second_opinion", "args": {"question": "bus"}},
+    {"q": "Eh this bus what number ah, cannot see.", "expect": "second_opinion", "args": {"question": "bus"}, "sg": true},
+    {"q": "What does the small print on this medicine box say?", "expect": "second_opinion", "args": {"question": "medicine"}},
+    {"q": "Is this milk expired? Read me the date on the carton.", "expect": "second_opinion", "args": {"question": "date"}},
+    {"q": "Can you read the menu board at this stall?", "expect": "second_opinion", "args": {"question": "menu"}},
+    {"q": "Thanks, carry on.", "expect": null, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"},
+    {"q": "Okay, I'm still walking ah.", "expect": null, "sg": true, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"}
   ]
 }

@@ -49,3 +49,86 @@ load and only comes back with a power cycle), so this run uses what the server h
 3. If chit-chat calls remain:
    - LoRA (planned on the Windows PC), or
    - (done for IDLE -> IDLE, see above; other same-mode calls still speak "Already ...").
+
+---
+
+# Update 2026-12-05: the box's own model and decision rule, without the box
+
+The box was still down (hard shutdowns under load), so this run reproduces the box's **typed** path in a cloud
+container instead of using a stand-in model:
+
+| | |
+|:---|:---|
+| Model | `LFM3-Omni-2B-Q4_0.gguf` from huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF: the box's checkpoint and quant |
+| Runtime | llama.cpp b12679 (the engine's pin) `llama-server -c 4096 --reasoning off -t 4`, 4 cloud CPU cores |
+| Harness | new `tool_eval run --llama-server URL --engine-rule`: the engine's own prompt text (`engine_prompt`: system prompt, blank line, `<tools>` one per line, user turn with the state line, `<think></think>` opening) sent raw to `/completion`, and lm.cpp's `decide_tool` rule on the first token's log-probs (`<tool_call>` must beat the best other token; `tool_bias` added). A call is the greedy text after `<tool_call>`. |
+| Not covered | the view (no image in context, as in the box's typed run), spoken questions, the NPU, timing |
+
+## Two problems with the eval itself (fixed)
+
+1. **No state line.** The brain sends `[mode=...; nav...]` before every question (`ce_set_state`), but the eval asked
+   bare questions. Cases now carry `mode`/`nav`, and both the box run and the server runs send the line.
+2. **Nav questions asked in IDLE.** `nav_status` is only allowed in nav modes, so the brain would have refused the
+   "right" answer. The nav cases are now asked mid-trip (`OUTDOOR_NAV`, a walking state line); a test checks every
+   case's tool is allowed in its mode.
+
+Added: 5 `second_opinion` cases (it had none) and 2 chit-chat cases asked mid-trip. 53 cases now.
+
+## Results (typed, temperature 0)
+
+| Backend | Tool | Args | Chit-chat calls | Singlish tool | second_opinion |
+|:---|---:|---:|---:|---:|---:|
+| llama-server chat template, no state line | 81 % | 77 % | 0 | 81 % | 0/5 |
+| llama-server chat template, with state line | 68 % | 65 % | 2 | 62 % | 0/5 |
+| **engine rule (the box's prompt and decision)** | **79 %** | **79 %** | **2** | **75 %** | **0/5** |
+| engine rule, 14 held-out questions (written before any tuning) | 79 % | 71 % | 1 | | 0/2 |
+
+Gate: tool >= 90 %, args >= 85 %, 0 chit-chat calls. **FAIL.**
+
+## What it found
+
+- **The old chit-chat problem does not happen on the box.** The engine decides "call or answer" on the first
+  token only, so "answer, then call `set_mode IDLE`" cannot happen. In IDLE every chit-chat question answered
+  with a clear margin: the nearest was "Shiok, thanks ah." at -4.0, and the held-out ones were -3.6 or lower.
+- **Chit-chat mid-trip does call tools.** "Thanks, carry on." (+5.3) and "Okay, I'm still walking ah." (+5.0)
+  call `start_navigation`. On the held-out set, "Nice, thanks." did the same.
+  - `start_navigation` used to restart the trip from its first leg. Mid-ride, that throws away where the user is.
+  - Fixed in code: `NavService.start_navigation` while navigating now keeps the trip and says "We're already on
+    the way to ...". Test: `test_start_while_navigating_keeps_the_trip_where_it_is`.
+- **second_opinion is never chosen: 0/7.**
+  - Reading tasks go to `camera {on: true}`, `search_memory` (milk, medicine box) or bus tools.
+  - With no view in context, this is partly the eval: on the box there is usually a view.
+  - Two wording tries (a concrete `second_opinion` description, `camera=on` in the state line) moved the score by
+    1-3 cases either way. That is inside run-to-run noise, so they were not kept.
+- **Answers from the state line.** "What's my next turn?" and "How far more to go?" answered from the walking
+  line instead of calling `nav_status`.
+  - The answers were right ("about 420 meters left in this leg"), so this is not harmful.
+  - They are scored as misses.
+- **A made-up scene.** With no view in context, "Describe everything around me continuously." described "a
+  bright, open sky above, with a few scattered clouds". The model invents a view when it has none.
+  - Typed only.
+  - Worth a brain-side rule: no fresh view means no description.
+- **"Off the camera lah, save battery."**
+  - The model answered "I've switched Cortex to IDLE mode and saved your battery" (gap -0.4) and made no call.
+  - It said it did something it did not do.
+- **tool_bias.** 1.0 would flip 1-2 near-misses without adding a chit-chat call on these cases, and 1.5 added
+  one on the held-out set. The effect is too small to claim, so it stays 0.
+- **The llama-server chat template is not the engine's prompt.** With the same model it scores differently, and the
+  state line makes it worse (68 %). Use `--engine-rule` for the box's model; plain `--llama-server` stays for other
+  models.
+
+## Found on the way: the brain never told the engine about its tools
+
+`python -m cortex_core.tui --live --nav` and the headless brain opened the engine with the box's `engine.json` as
+it is. That bench file has no `tools` and no brain system prompt, so the LM had no tools to call. Both now open the
+engine through `prompt.engine_config` (the brain's prompt + the registry's tools; no tools when no brain runs).
+Tests: `tests/test_engine_config.py`.
+
+## Next
+
+1. On the box: the same eval through the real engine, typed and spoken, with a camera view in context.
+2. Brain-side rules that do not depend on the model:
+   - no description without a fresh view;
+   - a spoken claim of an action that was not called. (Hard to detect in general, so first count how often it
+     happens on the box.)
+3. A LoRA on the Windows PC for nav-mode chit-chat and `second_opinion`, if the box run looks like this one.

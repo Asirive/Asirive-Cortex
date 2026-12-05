@@ -12,3 +12,16 @@ SYSTEM = (
 def state_line(mode: str, nav: str = "") -> str:
     """The line put before every question (ce_set_state): what the LM must know right now."""
     return f"mode={mode}" + (f"; {nav}" if nav else "")
+
+
+def engine_config(base: dict, reg=None) -> dict:
+    """The engine config a brain host opens the engine with: the box's engine.json (model, cores, voice...) plus this
+    prompt and the registry's tools (lm.cpp writes them into the LM's system prompt; a tool not listed there is never
+    called). No brain (reg None): no tools, since a call nobody answers would leave the engine waiting forever."""
+    cfg = dict(base)
+    if reg is None:
+        cfg.pop("tools", None)
+        return cfg
+    cfg["system_prompt"] = SYSTEM
+    cfg["tools"] = reg.lfm_tools()
+    return cfg

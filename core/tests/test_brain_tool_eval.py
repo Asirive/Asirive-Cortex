@@ -97,3 +97,90 @@ def test_llama_server_backend_scores_structured_and_raw_calls():
     assert req["messages"][0] == {"role": "system", "content": E.prompt.SYSTEM}
     assert {t["function"]["name"] for t in req["tools"]} >= {"search_places", "bus_arrivals"}
     assert req["temperature"] == 0
+
+
+def test_every_case_is_asked_in_a_mode_where_its_tool_is_allowed():
+    """The brain refuses a tool outside its modes, so a case asked in the wrong mode tests a call nobody would run."""
+    reg = {t.name: t for t in tools.load().tools}
+    for c in E.load_cases():
+        mode = c.get("mode", "IDLE")
+        assert mode in tools.load().modes, c
+        if c["expect"] is not None:
+            assert reg[c["expect"]].allowed_in(mode), c
+
+
+def test_cases_cover_second_opinion_and_chitchat_while_navigating():
+    cases = E.load_cases()
+    assert sum(c["expect"] == "second_opinion" for c in cases) >= 4
+    assert any(c["expect"] is None and c.get("mode", "IDLE") != "IDLE" for c in cases)
+
+
+def test_state_line_is_sent_like_the_engine_does():
+    """The engine puts "[<state>]\\n" before every question (lm.cpp state_prefix); the eval must too."""
+    assert E.user_text({"q": "Hi", "expect": None}) == "[mode=IDLE]\nHi"
+    assert E.user_text({"q": "How far?", "expect": "nav_status", "mode": "OUTDOOR_NAV", "nav": "nav: walking"}) \
+        == "[mode=OUTDOOR_NAV; nav: walking]\nHow far?"
+
+
+def test_engine_rule_decides_on_the_first_token_like_lm_cpp():
+    """--engine-rule: the engine's prompt via /completion; <tool_call> must beat the best other first token."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    seen = []
+
+    def top(tool_lp, best=("I", -0.1)):
+        t = [{"token": best[0], "logprob": best[1]}, {"token": "<|audio_start|>", "logprob": -0.5},
+             {"token": "Okay", "logprob": -9.0}]
+        if tool_lp is not None:
+            t.append({"token": "<tool_call>", "logprob": tool_lp})
+        return sorted(t, key=lambda x: -x["logprob"])
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            req = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            seen.append(req)
+            p = req["prompt"].split("<|im_start|>user")[-1]  # the question only (the tool list names 858 too)
+            if p.endswith("<tool_call>"):
+                body = {"content": "\n<function=bus_arrivals>\n<parameter=service>\n858\n</parameter>\n</function>\n</tool_call>"}
+            elif req.get("n_predict") == 1:
+                if "858" in p:
+                    t = top(-0.01, best=("Bus", -5.0))
+                elif "camera" in p:
+                    t = top(-0.3)  # beats "I"? no: -0.3 < -0.1, and the speech start -0.5 is below both
+                else:
+                    t = top(None)
+                body = {"completion_probabilities": [{"top_logprobs": t}]}
+            else:
+                body = {"content": "Hello! <tool_call>" if "Hello" in p else "Okay."}
+            self.send_response(200)
+            self.send_header("content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(body).encode())
+
+        def log_message(self, *a):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        cases = [{"q": "When is bus 858 coming?", "expect": "bus_arrivals", "args": {"service": "858"}},
+                 {"q": "Turn off the camera.", "expect": "camera", "args": {"on": "false"}},
+                 {"q": "Hello", "expect": None}]
+        url = f"http://127.0.0.1:{srv.server_port}"
+        rep = E.run_engine_rule(cases, url, model="stub")
+        rep_b = E.run_engine_rule(cases[1:2], url, model="stub", bias=0.5)
+    finally:
+        srv.shutdown()
+    rows = rep["typed"]["rows"]
+    assert rows[0]["got"] == "bus_arrivals" and rows[0]["args_ok"] and rows[0]["gap"] == 0.49  # vs <|audio_start|>
+    assert rows[0]["text_gap"] == 4.99  # vs "Bus", the best token the sampler could pick
+    assert rows[1]["got"] is None and rows[1]["gap"] == -0.2  # lost to "I" by 0.2
+    assert rows[2]["got"] is None and not rows[2]["gap_exact"] and rows[2]["late_call"]
+    assert rep["typed"]["late_calls"] == 1
+    assert rep_b["typed"]["rows"][0]["got"] == "bus_arrivals"  # tool_bias 0.5 turns the 0.2 loss into a call
+    first = seen[0]
+    assert first["prompt"].startswith("<|im_start|>system\n" + E.prompt.SYSTEM + "\n\n<tools>\n")
+    assert first["prompt"].endswith("<|im_start|>user\n[mode=IDLE]\nWhen is bus 858 coming?<|im_end|>\n"
+                                     "<|im_start|>assistant\n<think></think>")
+    assert first["n_predict"] == 1 and first["temperature"] == 0

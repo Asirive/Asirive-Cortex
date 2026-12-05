@@ -274,6 +274,10 @@ class NavService:
     def start_navigation(self) -> Result:
         if self.trip is None:
             return _err("no trip planned", "There's no trip planned yet. Where do you want to go?")
+        if self.follower is not None:  # already guiding: a restart would begin the trip again from its first leg
+            to = self.dest["name"] if self.dest else ""
+            return Result({"started": True, "already": True, "to": to},
+                          f"We're already on the way{' to ' + to if to else ''}.")
         self.follower = Follower(self.b, self.trip)
         self.reroutes = 0
         say = f"Starting. {self.trip.summary()} {self._first_step(self.trip)}"

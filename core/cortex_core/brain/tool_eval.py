@@ -3,9 +3,13 @@
     python -m cortex_core.brain.tool_eval wavs --out DIR      # the cases spoken in Cortex's own TTS voice (16 kHz)
     python -m cortex_core.brain.tool_eval run [--spoken DIR] --report OUT.json
     python -m cortex_core.brain.tool_eval run --llama-server http://127.0.0.1:8080 --model NAME --report OUT.json
+    python -m cortex_core.brain.tool_eval run --llama-server URL --engine-rule [--tool-bias B] --report OUT.json
 
 --llama-server runs the typed cases against any llama.cpp server (started with --jinja) instead of the box's engine:
 the same prompt, tools, cases and scoring, for a model on a dev machine. It stands in for the box; it is not the gate.
+It goes through the server's chat template, which is not the engine's: with LFM3-Omni-2B it scores far lower.
+--engine-rule instead sends the engine's own prompt and makes the engine's first-token decision (lm.cpp decide_tool),
+so with the box's model (LFM3-Omni-2B Q4_0) the typed result is the box's text path, without the box.
 
 Cases: brain/data/tool_eval.json. A case passes "tool" when the first call names the expected tool (or no call is
 made when none is expected) and "args" when every expected value is found in that argument (case-insensitive
@@ -31,6 +35,16 @@ GATE = {"tool": 0.90, "args": 0.85, "chitchat_calls": 0}
 
 def load_cases(path: Path = CASES) -> list[dict]:
     return json.loads(Path(path).read_text())["cases"]
+
+
+def state(case: dict) -> str:
+    """The state line the brain would have set when the user asked (brain.Brain via prompt.state_line)."""
+    return prompt.state_line(case.get("mode", "IDLE"), case.get("nav", ""))
+
+
+def user_text(case: dict) -> str:
+    """The user turn as the LM sees it: the engine puts "[<state>]\\n" before every question (lm.cpp state_prefix)."""
+    return f"[{state(case)}]\n{case['q']}"
 
 
 def score(case: dict, call_text: str | None) -> dict:
@@ -60,6 +74,7 @@ def summarize(rows: list[dict]) -> dict:
         "tool": frac(rows, "tool_ok"),
         "args": frac(tool_cases, "args_ok"),
         "chitchat_calls": sum(r["got"] is not None for r in chit),
+        "late_calls": sum(bool(r.get("late_call")) for r in rows),  # engine rule only: a call after words
         "singlish_tool": frac(sg, "tool_ok"),
         "failures": [{"q": r["q"], "expect": r["expect"], "got": r["got"], "args": r["args"]}
                      for r in rows if not r["args_ok"]],
@@ -98,8 +113,7 @@ BASE = "/var/lib/cortex/bench/engine/engine.json"
 
 
 def _config(extra: dict) -> dict:
-    cfg = json.loads(Path(BASE).read_text())
-    cfg.update({"system_prompt": prompt.SYSTEM, "tools": tools.load().lfm_tools()})
+    cfg = prompt.engine_config(json.loads(Path(BASE).read_text()), tools.load())  # as the brain's hosts open it
     cfg.update(extra)
     return cfg
 
@@ -160,6 +174,7 @@ def run(cases: list[dict], spoken: Path | None) -> dict:
         rows, ms = [], []
         for c in cases:
             eng.reset_history()
+            eng.set_state(state(c))
             call, done = None, {}
             for ev in eng.ask(c["q"], 120):
                 if ev["type"] == "tool_call":
@@ -181,6 +196,7 @@ def run(cases: list[dict], spoken: Path | None) -> dict:
             rows = []
             for i, c in enumerate(cases):
                 eng.reset_history()
+                eng.set_state(state(c))
                 with wave.open(str(spoken / f"case{i:02d}.wav")) as w:
                     pcm = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
                 pcm = np.concatenate([np.zeros(8000, np.int16), pcm, np.zeros(16000, np.int16)])
@@ -229,7 +245,7 @@ def run_server(cases: list[dict], url: str, model: str = "", timeout: float = 12
                     "when": time.strftime("%Y-%m-%d %H:%M")}
     rows, ms = [], []
     for c in cases:
-        req = {"messages": [{"role": "system", "content": prompt.SYSTEM}, {"role": "user", "content": c["q"]}],
+        req = {"messages": [{"role": "system", "content": prompt.SYSTEM}, {"role": "user", "content": user_text(c)}],
                "tools": oa_tools, "temperature": 0, "max_tokens": 256}
         t0 = time.perf_counter()
         r = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", data=json.dumps(req).encode(),
@@ -237,9 +253,11 @@ def run_server(cases: list[dict], url: str, model: str = "", timeout: float = 12
         with urllib.request.urlopen(r, timeout=timeout) as resp:
             ans = json.loads(resp.read())
         took = (time.perf_counter() - t0) * 1000
-        call = _as_call_text(ans["choices"][0]["message"])
+        msg = ans["choices"][0]["message"]
+        call = _as_call_text(msg)
         row = score(c, call)
         row["call_ms"] = round(took)
+        row["said"] = (msg.get("content") or "").strip()[:300]  # what the user would hear (no-call answers)
         rows.append(row)
         if call:
             ms.append(took)
@@ -248,6 +266,78 @@ def run_server(cases: list[dict], url: str, model: str = "", timeout: float = 12
     if ms:
         ms.sort()
         report["typed"]["call_total_ms_median"] = round(ms[len(ms) // 2])
+    return report
+
+
+# ------------------------------------------------------------------ the engine's own decision, on any llama.cpp server
+
+SPEECH_STARTS = ("<|audio_start|>", "<|mixed_start|>")  # banned by the engine's text sampler (lm.cpp greedy)
+
+
+def engine_prompt(case: dict, system: str | None = None, tool_lines: str | None = None) -> str:
+    """The exact text the engine has in context when it decides (lm.cpp: head_text + ask, no view, speak off):
+    system prompt + blank line + <tools> one per line, then the user turn with the state line, then the answer
+    opening. llama-server adds <|startoftext|> itself."""
+    system = prompt.SYSTEM if system is None else system
+    tool_lines = tools.load().lfm_tools() if tool_lines is None else tool_lines
+    sp = system + "\n\n<tools>\n" + tool_lines + "\n</tools>"
+    return (f"<|im_start|>system\n{sp}<|im_end|>\n<|im_start|>user\n{user_text(case)}<|im_end|>\n"
+            "<|im_start|>assistant\n<think></think>")
+
+
+def tool_gap(top: list[dict], exclude: tuple[str, ...] = ()) -> tuple[float, bool]:
+    """lm.cpp decide_tool from the first token's log-probs: <tool_call> minus the best other token (a log-prob
+    difference is the logit difference). (gap, exact): when <tool_call> is not in the list, the gap is at most the
+    last listed log-prob minus the best, and exact is False."""
+    others = [t for t in top if t.get("token") != "<tool_call>" and t.get("token") not in exclude]
+    best = max(t["logprob"] for t in others)
+    tc = [t for t in top if t.get("token") == "<tool_call>"]
+    if tc:
+        return tc[0]["logprob"] - best, True
+    return min(t["logprob"] for t in top) - best, False
+
+
+def run_engine_rule(cases: list[dict], url: str, model: str = "", bias: float = 0.0, timeout: float = 120.0) -> dict:
+    """The box's decision without the box: the engine's prompt sent raw to a llama.cpp server (/completion), the first
+    token's log-probs give lm.cpp's tool gap, a call (gap + bias > 0) is the greedy text after <tool_call>. Typed,
+    no view: the model's text path only, the same as the box's typed run. Each row also has text_gap, the gap
+    with the engine's banned speech-start tokens left out of "best other" (what decide_tool would see if it skipped
+    them, as its sampler does)."""
+    import urllib.request
+
+    def post(body: dict) -> dict:
+        r = urllib.request.Request(url.rstrip("/") + "/completion", data=json.dumps(body).encode(),
+                                   headers={"content-type": "application/json"})
+        with urllib.request.urlopen(r, timeout=timeout) as resp:
+            return json.loads(resp.read())
+
+    report: dict = {"model": model, "backend": f"engine rule via llama-server {url}", "prompt": prompt.SYSTEM,
+                    "tool_bias": bias, "when": time.strftime("%Y-%m-%d %H:%M")}
+    rows = []
+    for c in cases:
+        p = engine_prompt(c)
+        first = post({"prompt": p, "n_predict": 1, "n_probs": 100, "temperature": 0})
+        top = first["completion_probabilities"][0]["top_logprobs"]
+        gap, exact = tool_gap(top)
+        text_gap, _ = tool_gap(top, SPEECH_STARTS)
+        call = None
+        if gap + bias > 0:
+            out = post({"prompt": p + "<tool_call>", "n_predict": 256, "temperature": 0})
+            call = "<tool_call>" + out["content"]
+        row = score(c, call)
+        row.update({"gap": round(gap, 2), "gap_exact": exact, "text_gap": round(text_gap, 2),
+                    "first": top[0].get("token")})
+        if call is None:
+            # what the engine's text sampler makes instead (speech starts banned, <tool_call> NOT banned: a call the
+            # model starts after some words is not a call to the engine, it is text in the answer)
+            said = post({"prompt": p, "n_predict": 80, "temperature": 0,
+                         "logit_bias": [[t, False] for t in SPEECH_STARTS]})
+            row["said"] = said["content"].strip()
+            row["late_call"] = "<tool_call>" in said["content"] or "<function=" in said["content"]
+        rows.append(row)
+        print(("ok " if row["args_ok"] else "XX ") + f"gap {gap:+6.2f} {c['q']!r} -> {row['got']} {row['args']}",
+              flush=True)
+    report["typed"] = summarize(rows) | {"rows": rows}
     return report
 
 
@@ -261,12 +351,21 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--report", type=Path, required=True)
     r.add_argument("--llama-server", help="a llama.cpp server URL instead of the box's engine (typed cases only)")
     r.add_argument("--model", default="", help="the model's name for the report (with --llama-server)")
+    r.add_argument("--engine-rule", action="store_true",
+                   help="with --llama-server: the engine's own prompt and first-token decision (/completion), not the "
+                        "server's chat template; use the box's model (LFM3-Omni-2B Q4_0)")
+    r.add_argument("--tool-bias", type=float, default=0.0, help="with --engine-rule: the engine's tool_bias")
     a = ap.parse_args(argv)
     cases = load_cases()
     if a.cmd == "wavs":
         make_wavs(a.out, cases)
         return 0
-    rep = run_server(cases, a.llama_server, a.model) if a.llama_server else run(cases, a.spoken)
+    if a.llama_server and a.engine_rule:
+        rep = run_engine_rule(cases, a.llama_server, a.model, a.tool_bias)
+    elif a.llama_server:
+        rep = run_server(cases, a.llama_server, a.model)
+    else:
+        rep = run(cases, a.spoken)
     a.report.write_text(json.dumps(rep, indent=1))
     for k in ("typed", "spoken"):
         if k in rep:

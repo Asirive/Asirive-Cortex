@@ -197,7 +197,10 @@ def main(argv: Optional[list[str]] = None, env: Mapping[str, str] = os.environ) 
         bundle = B.latest(a.nav_bundles)
     except Exception:  # noqa: BLE001 - no map: Cortex still talks
         bundle = None
-    eng = Engine(a.lib, json.loads(Path(a.engine_config).read_text()))
+    from cortex_core.brain import prompt, tools as T
+
+    reg = (T.load(a.tools) if a.tools else T.load()) if bundle is not None else None  # a brain runs only with a map
+    eng = Engine(a.lib, prompt.engine_config(json.loads(Path(a.engine_config).read_text()), reg))
     cam = mic = listener = session = h = None
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())

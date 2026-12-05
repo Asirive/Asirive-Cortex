@@ -97,6 +97,22 @@ def test_plan_start_follow_arrive_home(bundle):
     assert not s.navigating and s.state_line() == ""
 
 
+def test_start_while_navigating_keeps_the_trip_where_it_is(bundle):
+    """The LM calls start_navigation on "thanks, carry on" or even "stop navigating" mid-trip (tool eval 2026-12-05,
+    LFM3-Omni-2B). A second start must not throw away where the user is on the trip and begin again from leg 1."""
+    s, clk = svc(bundle)
+    at(s, 0, 0)
+    s.plan_trip(s.search_places("home").data["matches"][0]["place_id"])
+    s.start_navigation()
+    for k in range(0, 6):
+        clk.t += 20
+        at(s, k, k)
+    f, line = s.follower, s.state_line()
+    r = s.start_navigation()
+    assert r.ok and r.data.get("already") is True and "already" in r.say.lower()
+    assert s.follower is f and s.state_line() == line  # same follower, same progress
+
+
 def test_plan_by_name_instead_of_id(bundle):
     s, _ = svc(bundle)
     at(s, 0, 0)
