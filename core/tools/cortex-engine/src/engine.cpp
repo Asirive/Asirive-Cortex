@@ -4,7 +4,8 @@
 //   LM worker      (lm_cpus)      asks, one at a time; an ask preempts a background read (Lm) and holds the big cores
 //                                 for its whole answer (BigCores gate): islands that come meanwhile run on
 //                                 island_small_cpus instead of waiting, so the view keeps moving while Cortex speaks.
-//                                 Also decodes the audio rows of an utterance into S while the user talks.
+//                                 Also decodes the audio rows of an utterance into S while the user talks, and runs
+//                                 memory's peeks (silent, on a scratch slot; any ask, speech start or cancel cuts one).
 //   audio thread   (audio_cpus)   pushed PCM -> VAD (Listener) -> audio encoder (AudioIn) -> rows to the worker.
 //                                 It never calls llama_decode, so it is never pinned to an LM core.
 //   codec thread   (codec_cpus)   speech codes -> PCM behind the LM, on its own mtmd context (Lm's CodecThread).
@@ -24,6 +25,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -184,6 +186,10 @@ struct Engine {
     AskKind ask_kind = ASK;
     std::string ask_text, ask_say;  // ASK: the question; TOOL_RESULT: the result + say; SAY: the text
     int ask_max = 0;
+    // peek queue (one slot). peek_active: from ce_peek to its done; an ask may queue behind it (and cuts it)
+    bool peek_pending = false, peek_active = false;
+    std::string peek_text;
+    int peek_max = 0;
     std::atomic<bool> sound_open{false};  // from an answer's sound_begin to its sound_end
     std::atomic<bool> asking{false};
     // view state (control thread)
@@ -388,16 +394,20 @@ struct Engine {
             AskKind kind = ASK;
             int max = cfg.max_tokens;
             std::vector<float> rows;
-            bool drop = false, end = false, typed = false;
+            bool drop = false, end = false, typed = false, peek = false;
             clk::time_point end_time;
             double speech_ms = 0;
             {
                 std::unique_lock<std::mutex> l(mu);
-                cv.wait(l, [&] { return stop || ask_pending || v_drop || v_end || !v_rows.empty(); });
+                cv.wait(l, [&] { return stop || ask_pending || peek_pending || v_drop || v_end || !v_rows.empty(); });
                 if (stop) return;
                 drop = v_drop, v_drop = false;
                 rows.swap(v_rows);
-                if (v_end) {
+                if (peek_pending) {  // first: it came before anything that cut it, and its done goes out first
+                    peek = true;
+                    peek_pending = false;
+                    text = peek_text, max = peek_max;
+                } else if (v_end) {
                     end = true, v_end = false, asking = true;  // asking from here on, so background reads keep waiting
                     end_time = v_end_time, speech_ms = v_speech_ms;
                 } else if (!drop && rows.empty()) {
@@ -409,12 +419,12 @@ struct Engine {
             if (drop) lm->voice_drop();
             std::string err;
             if (!rows.empty() && !lm->voice_feed(rows.data(), (int)(rows.size() / n_embd), &err)) error("voice: " + err);
-            if (!end && !typed) continue;
-            if (speaker && kind != ASK) {  // a result or a cue follows a sound still playing ("Checking.") instead
+            if (!end && !typed && !peek) continue;
+            if (speaker && kind != ASK && !peek) {  // a result or a cue follows a sound still playing ("Checking.") instead
                 const auto until = clk::now() + std::chrono::seconds(15);  // of cutting it
                 while (sound_open && !stop && clk::now() < until) std::this_thread::sleep_for(std::chrono::milliseconds(10));
             }
-            if (speaker) sound_begin(end, end_time);
+            if (speaker && !peek) sound_begin(end, end_time);  // a peek is silent and leaves the mic live
             big.ask_enter();
             bool first = true;
             double end_to_first = 0;
@@ -427,7 +437,9 @@ struct Engine {
             };
             AskResult r;
             const double wait_ms = end ? ms_since(end_time) : 0;  // last rows decoded + gate, before the answer
-            if (end) {
+            if (peek) {
+                r = lm->peek(text, max, on_token);
+            } else if (end) {
                 lm->clear_cancel();
                 r = lm->voice_answer(max, on_token);
             } else if (kind == TOOL_RESULT) {
@@ -439,7 +451,7 @@ struct Engine {
             }
             big.ask_exit();
             static const char* kWhat[] = {"ask: ", "tool_result: ", "say: "};
-            if (!r.error.empty()) error((end ? "voice: " : kWhat[kind]) + r.error);
+            if (!r.error.empty()) error((peek ? "peek: " : end ? "voice: " : kWhat[kind]) + r.error);
             if (r.tool) {
                 json call = {{"type", "tool_call"}, {"text", r.text}, {"gap", r.tool_gap}};
                 if (end) call["voice"] = true;
@@ -457,7 +469,7 @@ struct Engine {
                          {"frame_ms", r.frame_ms},
                          {"codec_ms", r.codec_ms},
                          {"sound_ms", r.sound_ms},
-                         {"kind", kind == ASK ? "ask" : kind == TOOL_RESULT ? "tool_result" : "say"}};
+                         {"kind", peek ? "peek" : kind == ASK ? "ask" : kind == TOOL_RESULT ? "tool_result" : "say"}};
             if (r.tool) done["tool"] = true;
             if (end) {
                 done["voice"] = true, done["end_to_first_ms"] = end_to_first, done["speech_ms"] = speech_ms;
@@ -468,8 +480,13 @@ struct Engine {
             {  // free before done goes out: a client that asks on done is not told "busy" (this thread emits done
                // before it can take the next ask, so the order of events holds)
                 std::lock_guard<std::mutex> g(mu);
-                asking = false;
-                commit_pending = true;
+                if (peek) {  // nothing joins the history; an ask that cut the peek is next
+                    peek_active = false;
+                    asking = ask_pending;
+                } else {
+                    asking = false;
+                    commit_pending = true;
+                }
             }
             cv.notify_all();
             emit(done);
@@ -716,7 +733,8 @@ int enqueue(ce::Engine* e, ce::Engine::AskKind kind, const char* text, const cha
     {
         std::unique_lock<std::mutex> g(e->mu);
         std::string why;
-        if (e->asking || e->speaking || e->v_end) why = "busy";
+        // an ask, a result or a cue cuts a peek and waits behind it; anything else running makes it busy
+        if ((e->asking && !e->peek_active) || e->ask_pending || e->speaking || e->v_end) why = "busy";
         else if (kind == ce::Engine::TOOL_RESULT && !e->lm->awaiting_tool()) why = "no tool call is waiting";
         else if (kind == ce::Engine::SAY && !e->lm->can_say()) why = "no speech output";
         if (!why.empty()) {
@@ -725,6 +743,7 @@ int enqueue(ce::Engine* e, ce::Engine::AskKind kind, const char* text, const cha
             e->error(why);
             return -1;
         }
+        if (e->peek_active) e->lm->cancel_peek();
         e->asking = true;
         e->lm->clear_cancel();
         e->ask_kind = kind;
@@ -754,6 +773,31 @@ int ce_say(void* h, const char* text) {
     auto* e = static_cast<ce::Engine*>(h);
     if (!e || !text || !*text) return -1;
     return enqueue(e, ce::Engine::SAY, text, nullptr, 0);
+}
+
+int ce_peek(void* h, const char* text, int max_tokens) {
+    auto* e = static_cast<ce::Engine*>(h);
+    if (!e || !text) return -1;
+    {
+        std::unique_lock<std::mutex> g(e->mu);
+        std::string why;
+        if (e->asking || e->ask_pending || e->peek_active || e->speaking || e->v_end) why = "busy";
+        else if (e->view_id < 0) why = "no view";
+        if (!why.empty()) {
+            g.unlock();
+            ce::t_last_error = why;
+            e->error(why);
+            return -1;
+        }
+        e->asking = true;  // background reads wait, as for an ask
+        e->peek_active = true;
+        e->lm->clear_peek_cancel();
+        e->peek_text = text;
+        e->peek_max = max_tokens > 0 ? std::min(max_tokens, e->cfg.max_tokens) : std::min(60, e->cfg.max_tokens);
+        e->peek_pending = true;
+    }
+    e->cv.notify_all();
+    return 0;
 }
 
 int ce_set_state(void* h, const char* text) {
@@ -829,6 +873,7 @@ const char* ce_status(void* h) {
         st["asking"] = e->asking.load();
         st["frame_id"] = e->fid;
         st["speaking"] = e->speaking.load();
+        st["peeking"] = e->peek_active;
     }
     st["awaiting_tool"] = e->lm->awaiting_tool();
     st["tools"] = !e->cfg.tools.empty();

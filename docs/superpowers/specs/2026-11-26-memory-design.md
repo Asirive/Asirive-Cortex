@@ -51,7 +51,7 @@ The parser trusts the model's answer only within limits:
 - **Kept:** items on the list only, one sighting per item, text cut to 80 characters.
 - **Dropped:** hedged lines ("maybe", "possibly", "might", "not sure", "can't see" and the like).
 
-## Engine: `ce_peek` (NOT built yet: needs the box)
+## Engine: `ce_peek` (written 2026-12-05, not yet run on the box)
 
 ```
 int ce_peek(void* h, const char* text, int max_tokens);
@@ -70,13 +70,20 @@ It returns -1 (busy) while any of these runs:
 - another peek;
 - the user talking.
 
+It returns -1 with "no view" before any view has been read (a peek is only about a view).
+
 These end it early with `cancelled: true`:
 
 - speech start;
-- `ce_ask`;
+- `ce_ask` (also `ce_tool_result` and `ce_say`): the peek's done comes first, then the new call runs uncut;
 - `ce_cancel`.
 
 In the big-core gate it ranks below an ask.
+
+How it is built: the scratch sequence is seq 5, which `ce_say` also uses; both run only on the LM worker, one at a
+time. A peek leaves the mic live and never begins a sound. It preempts a background view read like an ask does, and
+does not touch the conversation (S), the history or a tool call waiting for its result. `max_tokens` <= 0 means 60.
+Tests: `core/tools/cortex-engine/tests/test_peek.cpp` (box only).
 
 The Python binding `Engine.peek()` exists, and `Engine.can_peek` is False until the library exports `ce_peek`. Without
 it, memory recall works but nothing new is learned, and the host logs why.

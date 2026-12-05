@@ -4,6 +4,7 @@
 //   V  (seq 1)  H + "user: <image>"                       the current view, ready before the ask
 //   V' (seq 2)  H + "user: <image>" for the next view     built in the background, swapped in when complete
 //   S  (seq 3)  V + question + answer (+ follow-ups)      the conversation about the current view
+//   seq 4: ce_say's TTS head; seq 5: one ce_say, or one peek (V + a silent question, dropped after it)
 //
 // LFM3 is hybrid (conv + attention): llama.cpp can copy a sequence's whole state but cannot rewind it, so slots
 // are only ever copied or cleared, never truncated. An ask copies V into S (or continues S if it is about the same
@@ -21,6 +22,7 @@
 struct llama_model;
 struct llama_context;
 struct mtmd_context;
+struct llama_sampler;
 
 #include "audio_in.h"
 
@@ -94,8 +96,15 @@ public:
     bool has_pending_turns() const { return pending_n_ > 0; }
     // cancel() stops the running ask; the flag stays set until clear_cancel(), so a cancel that lands while the ask
     // is still queued or prefilling is not lost. The caller clears it before starting the next ask.
-    void cancel() { cancel_ = true; }
+    void cancel() { cancel_ = true, peek_cancel_ = true; }
     void clear_cancel() { cancel_ = false; }
+    // A peek has its own flag, so the ask that cuts a peek (cancel_peek, then clear_cancel for itself) is not cut too.
+    void cancel_peek() { peek_cancel_ = true; }
+    void clear_peek_cancel() { peek_cancel_ = false; }
+    // Silent look at the current view (memory): V copied into seq 5, the question read there, text sampled greedily
+    // (no speech, no tool call), seq 5 dropped. Nothing joins the conversation. Preempts a background read as an ask
+    // does. *err "no view" without one.
+    AskResult peek(const std::string& question, int max_tokens, const std::function<void(const std::string&)>& on_token);
     // Speak mode, before a new answer: the codec drops what is still queued from earlier answers (their sound is cut
     // by the new answer), so nothing of them reaches on_pcm afterwards. Call it from the thread that asks.
     void drop_sound();
@@ -144,6 +153,10 @@ private:
     int turn_tokens(const Turn& t) const;
     void generate(AskResult& r, int max_tokens, const std::function<void(const std::string&)>& on_token,
                   std::chrono::steady_clock::time_point t0);
+    // the text loop on seq with sampler smpl, up to limit positions; stops when *cut is set
+    void generate_text(AskResult& r, int max_tokens, const std::function<void(const std::string&)>& on_token,
+                       std::chrono::steady_clock::time_point t0, int seq, int limit, llama_sampler* smpl,
+                       const std::atomic<bool>& cut);
     void generate_speech(AskResult& r, int max_tokens, const std::function<void(const std::string&)>& on_token,
                          std::chrono::steady_clock::time_point t0, int seq = 3, bool audio_only = false);
     // After the answer's opening is decoded (logits on its last token): is the first token <tool_call>?
@@ -180,7 +193,7 @@ private:
     llama_context* ctx_ = nullptr;
     mtmd_context* mctx_ = nullptr;
     std::mutex mu_;                       // one llama_context: all decodes are serialised
-    std::atomic<bool> preempt_{false}, reading_{false}, cancel_{false};
+    std::atomic<bool> preempt_{false}, reading_{false}, cancel_{false}, peek_cancel_{false};
     int pos_[6] = {0, 0, 0, 0, 0, 0};  // seq 4: the TTS head (system prompt), seq 5: one ce_say
     int pos_base_ = 0;                    // H position after start + system
     std::vector<Turn> history_;           // turns already in H

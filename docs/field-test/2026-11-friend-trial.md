@@ -30,7 +30,7 @@ Friend wears the camera and headphones (blindfolded if sighted). Helper watches,
 | Task | Pass |
 | --- | --- |
 | Tap, "what's in front of me?" | A correct, short answer, no colour-only description |
-| Tap, "where are my keys?" after they were seen | The place and how long ago (memory learns only with `ce_peek`, not built: expected to fail) |
+| Tap, "where are my keys?" after they were seen | The place and how long ago (needs an engine build with `ce_peek`, written 2026-12-05 but not yet run on the box: may fail) |
 | "Take me home" (saved place) | Walk instructions that match the street |
 | At a bus stop: "when is the next 858?" | Live minutes from LTA |
 | A question it can't answer well (a sign, a bus far away) | It says "not sure", or the Gemini answer with the right bus and side |

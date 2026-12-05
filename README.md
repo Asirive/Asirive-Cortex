@@ -364,7 +364,7 @@ flowchart LR
 <tr><td>Offline Singapore nav bundle (walk, bus, MRT/LRT, 100k places)</td><td>🟢 measured on the dev server</td><td><code>2026-11-nav-bundle.md</code></td></tr>
 <tr><td>Brain: modes, tool dispatch, nav cues</td><td>🟡 tested, scripted engine</td><td><code>core/tests/test_brain.py</code>, trips simulated end to end</td></tr>
 <tr><td>Safety (ToF warner)</td><td>🟡 tested in simulation</td><td><code>2026-11-safety-sim.md</code></td></tr>
-<tr><td>Memory ("where are my keys")</td><td>🟡 recalls; learning needs <code>ce_peek</code> on the box</td><td><code>core/tests/test_memory*.py</code></td></tr>
+<tr><td>Memory ("where are my keys")</td><td>🟡 recalls; <code>ce_peek</code> written, learning not yet run on the box</td><td><code>core/tests/test_memory*.py</code></td></tr>
 <tr><td>Gemini takeover (Live video), live bus arrivals</td><td>🟡 tested through the real gateway with real LTA and Gemini keys, on the server; not on the box yet</td><td><code>core/tests/test_gateway_session.py</code></td></tr>
 <tr><td>Gateway, OTA, supervisor, phone link</td><td>🟡 tested, not on a real device</td><td><code>infra/AGENTS.md</code>, <code>core/AGENTS.md</code></td></tr>
 <tr><td>Glasses firmware (UVC + UAC2 + CDC, haptics, fail-safe)</td><td>🟠 written, host-tested, not built on hardware</td><td><code>docs/architecture/GLASSES-USB.md</code></td></tr>

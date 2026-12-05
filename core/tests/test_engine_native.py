@@ -106,3 +106,25 @@ def test_tool_call_events_are_known_and_routed():
     assert native.parse_event('{"type": "tool_call", "text": "<tool_call>"}')["type"] == "tool_call"
     assert native.route_event({"type": "tool_call", "text": "x"}, True) == "answer"
     assert native.route_event({"type": "tool_call", "text": "x", "voice": True}, False) == "voice"
+
+
+def test_header_declares_every_function_the_binding_uses():
+    """The C API header and the ctypes binding agree (the engine itself builds only on the box)."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    header = (root / "tools/cortex-engine/include/cortex_engine.h").read_text()
+    declared = set(re.findall(r"\b(ce_\w+)\s*\(", header))
+    src = Path(native.__file__).read_text()
+    used = set(re.findall(r"\bL\.(ce_\w+)", src)) | set(re.findall(r'"(ce_\w+)"', src))
+    assert used and used <= declared, used - declared
+    assert re.search(r"int ce_peek\(void\* h, const char\* text, int max_tokens\);", header)
+
+
+def test_peek_events_route_to_the_answer():
+    # a peek runs through _run like an ask: its tokens, done and refusal go to the answer queue, never the voice
+    assert native.route_event({"type": "token", "text": "keys"}, True) == "answer"
+    assert native.route_event({"type": "done", "kind": "peek", "cancelled": True}, True) == "answer"
+    assert native.route_event({"type": "error", "what": "no view"}, True) == "answer"
+    assert native.route_event({"type": "error", "what": "peek: no room in the context"}, True) == "answer"

@@ -39,6 +39,7 @@ struct LmImpl {
     const mtmd_input_chunk* image = nullptr;
     std::vector<llama_token> pre, tail;       // text before the image, and the image's closing tokens after it
     llama_sampler* smpl = nullptr;
+    llama_sampler* peek_smpl = nullptr;  // as smpl, and <tool_call> banned too: a peek is never a call
     llama_batch one{};
     std::atomic<bool> abortable{false};
     std::unique_ptr<Speech> speech;  // speak mode: the MIXED loop
@@ -190,19 +191,22 @@ std::unique_ptr<Lm> Lm::open(const LmConfig& cfg, std::string* err) {
     // Greedy, text only. LFM3-Omni can answer in speech: <|mixed_start|> opens interleaved text + audio blocks and
     // <|audio_start|> audio alone (after a spoken question it often picks mixed, then ends the turn after one short
     // text block). Speech output is not ours to make here, so both are banned, as in llama.cpp's own text mode.
-    im->smpl = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    {
+    auto greedy = [&](std::initializer_list<const char*> banned) {
+        llama_sampler* c = llama_sampler_chain_init(llama_sampler_chain_default_params());
         std::vector<llama_logit_bias> ban;
-        for (const char* s : {"<|audio_start|>", "<|mixed_start|>"}) {
+        for (const char* s : banned) {
             const auto t = tokenize(lm->model_, s);
             if (t.size() == 1) ban.push_back({t[0], -INFINITY});
         }
         if (!ban.empty())
-            llama_sampler_chain_add(im->smpl, llama_sampler_init_logit_bias(
-                                                  llama_vocab_n_tokens(llama_model_get_vocab(lm->model_)),
-                                                  (int32_t)ban.size(), ban.data()));
-        llama_sampler_chain_add(im->smpl, llama_sampler_init_greedy());
-    }
+            llama_sampler_chain_add(c, llama_sampler_init_logit_bias(
+                                           llama_vocab_n_tokens(llama_model_get_vocab(lm->model_)),
+                                           (int32_t)ban.size(), ban.data()));
+        llama_sampler_chain_add(c, llama_sampler_init_greedy());
+        return c;
+    };
+    im->smpl = greedy({"<|audio_start|>", "<|mixed_start|>"});
+    im->peek_smpl = greedy({"<|audio_start|>", "<|mixed_start|>", "<tool_call>"});
     im->one = llama_batch_init(1, 0, 1);
     if (!cfg.tools.empty()) {
         const auto t = tokenize(lm->model_, "<tool_call>");
@@ -238,6 +242,7 @@ Lm::~Lm() {
         im->speech.reset();
         im->codec.reset();
         if (im->smpl) llama_sampler_free(im->smpl);
+        if (im->peek_smpl) llama_sampler_free(im->peek_smpl);
         if (im->one.token) llama_batch_free(im->one);
         if (im->chunks) mtmd_input_chunks_free(im->chunks);
     }
@@ -610,6 +615,43 @@ AskResult Lm::say(const std::string& text) {
     return r;
 }
 
+// ---------------------------------------------------------------- peek (memory's silent look)
+
+AskResult Lm::peek(const std::string& question, int max_tokens,
+                   const std::function<void(const std::string&)>& on_token) {
+    const auto t0 = clk::now();
+    preempt_ = true;  // as ask(): a background read gives way at once
+    std::lock_guard<std::mutex> g(mu_);
+    preempt_ = false;
+    AskResult r;
+    if (peek_cancel_) {  // cut before it began (an ask, speech start or a cancel came first)
+        r.cancelled = true;
+        r.stop = "cancel";
+        r.total_ms = ms_since(t0);
+        return r;
+    }
+    if (!have_view_) {
+        r.error = "no view";
+        r.stop = "error";
+        return r;
+    }
+    // Seq 5 is shared with ce_say; both run on the LM worker only, one at a time. S, H, V and the turn state are
+    // never touched, so an open conversation (or a tool call waiting for its result) carries on after the peek.
+    copy(1, 5);
+    r.view_frame_id = view_frame_id_;
+    r.view_age_ms = std::chrono::duration<double, std::milli>(t0 - view_time_).count();
+    const int rc = decode_tokens(ctx_, tokenize(model_, "\n" + question + open_), 5, &pos_[5], true);
+    if (rc != 0) {
+        r.error = rc == 1 ? "no room in the context" : "llama_decode failed (" + std::to_string(rc) + ")";
+        r.stop = "error";
+    } else {
+        generate_text(r, max_tokens, on_token, t0, 5, (int)llama_n_ctx(ctx_), im_->peek_smpl, peek_cancel_);
+    }
+    clear(5);
+    r.total_ms = ms_since(t0);
+    return r;
+}
+
 // text in Cortex's voice: the TTS head (seq 4) copied into seq 5, the sentence as the user turn, audio only
 void Lm::speak_tts(AskResult& r, const std::string& text, std::chrono::steady_clock::time_point t0) {
     if (!im_->speech) {
@@ -647,23 +689,30 @@ void Lm::drop_sound() {
 void Lm::generate(AskResult& r, int max_tokens, const std::function<void(const std::string&)>& on_token,
                   std::chrono::steady_clock::time_point t0) {
     if (im_->speech) return generate_speech(r, max_tokens, on_token, t0);
+    generate_text(r, max_tokens, on_token, t0, 3, s_limit(), im_->smpl, cancel_);
+    if (r.stop == "error") s_on_view_ = false;
+}
+
+void Lm::generate_text(AskResult& r, int max_tokens, const std::function<void(const std::string&)>& on_token,
+                       std::chrono::steady_clock::time_point t0, int seq, int limit, llama_sampler* smpl,
+                       const std::atomic<bool>& cut) {
     LmImpl* im = im_;
     const llama_vocab* vocab = llama_model_get_vocab(model_);
-    llama_sampler_reset(im->smpl);
+    llama_sampler_reset(smpl);
     r.stop = "max";
     for (; r.n_out < max_tokens; r.n_out++) {
-        if (cancel_) {
+        if (cut) {
             r.cancelled = true;
             r.stop = "cancel";
             break;
         }
-        const llama_token tok = llama_sampler_sample(im->smpl, ctx_, -1);
+        const llama_token tok = llama_sampler_sample(smpl, ctx_, -1);
         if (r.n_out == 0) r.ttft_ms = ms_since(t0);
         if (llama_vocab_is_eog(vocab, tok)) {
             r.stop = "eog";
             break;
         }
-        if (pos_[3] >= s_limit()) break;  // the context's end (stop "max"): no room to decode it
+        if (pos_[seq] >= limit) break;  // the context's end (stop "max"): no room to decode it
         char buf[256];
         const int n = llama_token_to_piece(vocab, tok, buf, sizeof buf, 0, false);
         if (n > 0) {
@@ -673,18 +722,17 @@ void Lm::generate(AskResult& r, int max_tokens, const std::function<void(const s
         }
         im->one.n_tokens = 1;
         im->one.token[0] = tok;
-        im->one.pos[0] = pos_[3];
+        im->one.pos[0] = pos_[seq];
         im->one.n_seq_id[0] = 1;
-        im->one.seq_id[0][0] = 3;
+        im->one.seq_id[0][0] = seq;
         im->one.logits[0] = true;
         const int rc = llama_decode(ctx_, im->one);
         if (rc != 0) {
             r.error = "llama_decode failed while generating (" + std::to_string(rc) + ")";
             r.stop = "error";
-            s_on_view_ = false;
             break;
         }
-        pos_[3]++;
+        pos_[seq]++;
     }
     r.total_ms = ms_since(t0);
 }

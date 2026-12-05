@@ -30,7 +30,11 @@
  *   {"type":"tool_call","text":"<tool_call>\n<function=NAME>\n<parameter=ARG>\nVALUE\n</parameter>\n...","gap":..}
  *   and done with "stop":"tool","tool":true. The engine then waits for ce_tool_result (status "awaiting_tool").
  *   gap: the <tool_call> logit minus the best other token's (> 0: the call won; tool_bias is added before the test).
- * Every done carries "kind": "ask" (typed or spoken question), "tool_result" or "say".
+ * Every done carries "kind": "ask" (typed or spoken question), "tool_result", "say" or "peek".
+ * ce_peek is a silent question about the current view (object memory's scan): the view slot is copied into a scratch
+ * slot, the question read there, the answer sampled greedily as text (never spoken, never a tool call, the mic stays
+ * live) and the slot dropped, so the conversation is unchanged. Token events, then done with "kind":"peek". It is cut
+ * (done "cancelled":true) by speech start, ce_cancel, or ce_ask / ce_tool_result / ce_say, which then run as usual.
  * ce_say speaks a fixed sentence in Cortex's voice (TTS on two slots of its own; the conversation is not changed).
  *
  * Config JSON: model, mmproj, split_dir, qnn_lib_dir (required); system_prompt, tools "", tool_bias 0,
@@ -67,6 +71,9 @@ int ce_tool_result(void* h, const char* result, const char* say);
 /* Speaks text in Cortex's voice (navigation cues, templates). Waits for sound still playing. -1 without a speaker or
  * while busy (an answer, or the user talking). */
 int ce_say(void* h, const char* text);
+/* Silent look at the current view (see above). max_tokens <= 0: 60 (capped at max_tokens). -1 with an error event
+ * "busy" while an answer, another peek or the user's speech runs, "no view" before a view has been read. */
+int ce_peek(void* h, const char* text, int max_tokens);
 /* A short line put before every question from now on ("" clears it): mode, navigation state. */
 int ce_set_state(void* h, const char* text);
 /* hands-free on/off (the button). Off drops an utterance in progress. -1 if the VAD weights did not load. */
