@@ -239,3 +239,24 @@ def test_button_sink_writes_the_fifo(tmp_path):
     assert os.read(r, 100).startswith(b"tap ")
     os.close(r)
     button_sink(str(tmp_path / "none.fifo"))("tap")  # brain not running: dropped, never raises
+
+
+def test_fit_op_reads_and_sets_the_eye_height(tmp_path):
+    """Setup asks the wearer's height; the app sends the eye height; safety reads the file (test_safety_fit.py)."""
+    link, _ = mk(tmp_path)
+    link.fit_path = str(tmp_path / "safety.json")
+    assert not link.handle(req(1, "fit", {"action": "get"}), "n", {})["ok"]  # unpaired, unsigned: nothing
+    provision(link)
+    st = {}
+    r = link.handle(req(2, "fit", {"action": "get"}, SECRET), "n", st)
+    assert r["ok"] and r["eye_height_m"] == 1.6 and r["set"] is False
+    assert link.handle(req(3, "fit", {"action": "set", "eye_height_m": 1.48}, SECRET), "n", st)["ok"]
+    r = link.handle(req(4, "fit", {"action": "get"}, SECRET), "n", st)
+    assert r["eye_height_m"] == 1.48 and r["set"] is True
+    for bad in (0.5, 3, "1.5", None, True):
+        r = link.handle(req(5 + [0.5, 3, "1.5", None, True].index(bad), "fit", {"action": "set", "eye_height_m": bad}, SECRET), "n", st)
+        assert not r["ok"] and "height" in r["error"]
+    assert not link.handle(req(20, "fit", {"action": "dance"}, SECRET), "n", st)["ok"]
+    assert link.handle(req(21, "fit", {"action": "get"}, SECRET), "n", st)["eye_height_m"] == 1.48
+    link.fit_path = None
+    assert link.handle(req(22, "fit", {"action": "get"}, SECRET), "n", st)["error"] == "fit not available"

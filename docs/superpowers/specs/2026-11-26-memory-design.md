@@ -146,4 +146,4 @@ The `action` field picks what it does:
 | `remove` | Removes one of the user's own items, with its sightings. |
 | `forget` | Clears the sightings: all of them, or one item's. |
 
-The app screen for this is not built.
+The app screen is built (2026-12-05): Settings > Things Cortex remembers (`apps/mobile/lib/screens/memory.dart`). Aliases are not editable from the app yet.

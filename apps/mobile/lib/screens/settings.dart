@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../ui.dart';
 import '../widgets.dart';
 import 'auth.dart';
+import 'memory.dart';
 import 'people.dart';
 import 'setup.dart';
 
@@ -57,6 +58,7 @@ class SettingsScreen extends StatelessWidget {
           ],
           const CxSection('More'),
           CxList(children: [
+            if (owner) CxRow('Things Cortex remembers', detail: 'Keys, wallet and your own things', onTap: () => push(context, const MemoryScreen())),
             if (owner) CxRow('Privacy and data', onTap: () => push(context, const PrivacyScreen(owner: true))),
             if (owner) CxRow('Send feedback', onTap: () => push(context, const FeedbackScreen())),
             if (owner && s.hasBoth) CxRow('Switch side', detail: 'Now: owner', onTap: () => push(context, const SwitchSideScreen())),

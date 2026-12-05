@@ -41,24 +41,86 @@ def _consistent(c: dict[str, float]) -> bool:
             and c["ground_link_high_m"] <= c["band_low_m"])
 
 
-def load(cfg: Optional[Any]) -> dict[str, float]:
-    """cfg = {"version": 1, ...overrides}. Unknown keys, wrong version, bad numbers or an inconsistent set:
-    the defaults, whole."""
-    if cfg is None:
-        return dict(DEFAULTS)
+def parse(cfg: Optional[Any]) -> Optional[dict[str, float]]:
+    """The full config if cfg is one safety accepts as it is, else None."""
     try:
         if not isinstance(cfg, dict) or cfg.get("version") != VERSION:
-            return dict(DEFAULTS)
+            return None
         out = dict(DEFAULTS)
         for k, v in cfg.items():
             if k == "version":
                 continue
             if k not in SPEC or isinstance(v, bool) or not isinstance(v, (int, float)):
-                return dict(DEFAULTS)
+                return None
             lo, hi = SPEC[k][1], SPEC[k][2]
             if not (lo <= float(v) <= hi):
-                return dict(DEFAULTS)
+                return None
             out[k] = float(v)
-        return out if _consistent(out) else dict(DEFAULTS)
+        return out if _consistent(out) else None
     except Exception:  # noqa: BLE001 - config must never take safety down
-        return dict(DEFAULTS)
+        return None
+
+
+def load(cfg: Optional[Any]) -> dict[str, float]:
+    """cfg = {"version": 1, ...overrides}. Unknown keys, wrong version, bad numbers or an inconsistent set:
+    the defaults, whole."""
+    return parse(cfg) or dict(DEFAULTS)
+
+
+# ---- the wearer's fit (set from the app at fitting; core/tests/test_safety_fit.py) ----
+
+RELOAD_S = 2.0  # the running safety service looks for a new fit this often
+FIT_KEY = "sensor_height_m"
+
+
+def read_fit(path: str) -> tuple[float, bool]:
+    """(eye height, set at fitting?). No file or one safety would not use: the default, False."""
+    import json
+    try:
+        with open(path) as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        return DEFAULTS[FIT_KEY], False
+    ok = parse(cfg)
+    if ok is None or FIT_KEY not in cfg:
+        return DEFAULTS[FIT_KEY], False
+    return ok[FIT_KEY], True
+
+
+def save_fit(path: str, eye_height_m: Any) -> None:
+    """Writes the eye height (atomic: temp file, fsync, rename). Other tuning already in a valid file is kept; a file
+    safety would ignore is replaced whole. An impossible height raises ValueError and leaves the file as it was."""
+    import json
+    import math
+    import os
+    import tempfile
+    lo, hi = SPEC[FIT_KEY][1], SPEC[FIT_KEY][2]
+    if isinstance(eye_height_m, bool) or not isinstance(eye_height_m, (int, float)) \
+            or not math.isfinite(eye_height_m) or not lo <= eye_height_m <= hi:
+        raise ValueError(f"eye height must be {lo}-{hi} m")
+    cfg: dict = {"version": VERSION}
+    try:
+        with open(path) as f:
+            old = json.load(f)
+        if parse(old) is not None:
+            cfg = dict(old)
+    except (OSError, ValueError):
+        pass
+    cfg[FIT_KEY] = round(float(eye_height_m), 3)
+    if parse(cfg) is None:  # the height breaks the rest of the old file: keep only the height
+        cfg = {"version": VERSION, FIT_KEY: cfg[FIT_KEY]}
+    d = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".safety-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(cfg, f, sort_keys=True)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise

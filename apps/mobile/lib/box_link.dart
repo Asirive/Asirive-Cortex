@@ -132,6 +132,33 @@ class BoxLink implements DeviceLink {
   Future<bool> playTest(String kind) => _simple('test', {'kind': kind});
   @override
   Future<bool> talk() => _simple('button', {'kind': 'tap'});
+  @override
+  Future<bool> setEyeHeight(double metres) => _simple('fit', {'action': 'set', 'eye_height_m': metres});
+
+  @override
+  Future<List<MemoryItem>?> memoryItems() => _session<List<MemoryItem>?>((hello, call) async {
+        if (hello['paired'] != true) return null;
+        final r = await call('memory', {'action': 'list'});
+        final items = r['items'];
+        if (r['ok'] != true || items is! List) return null;
+        return [
+          for (final i in items.whereType<Map<String, dynamic>>())
+            if (i['name'] is String) MemoryItem(i['name'] as String, (i['details'] as String?) ?? '', builtin: i['builtin'] == true)
+        ];
+      });
+
+  Future<String?> _memoryEdit(Map<String, dynamic> args) async {
+    final r = await _session<Map<String, dynamic>>((hello, call) async => hello['paired'] == true ? await call('memory', args) : {'ok': false});
+    if (r == null || (r['ok'] != true && r['error'] == null)) return boxUnreachable;
+    return r['ok'] == true ? null : r['error'].toString();
+  }
+
+  @override
+  Future<String?> addMemoryItem(String name, String details) => _memoryEdit({'action': 'add', 'name': name, 'details': details, 'aliases': <String>[]});
+  @override
+  Future<String?> removeMemoryItem(String name) => _memoryEdit({'action': 'remove', 'name': name});
+  @override
+  Future<String?> forgetMemory() => _memoryEdit({'action': 'forget'});
 
   /// Holds one connection and sends each fix [next] gives as a signed `location` op until it gives null
   /// (true) or the link breaks (false). [sent] hears whether the box took each fix. For LocationStreamer.

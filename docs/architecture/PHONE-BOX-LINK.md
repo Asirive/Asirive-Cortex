@@ -32,6 +32,14 @@ The app sends `{"id":N,"op":"...","args":{...},"mac":"<b64>"}`, the box answers 
 | `internet` | none | `internet` | yes |
 | `test` | `kind`: sound, vibrate, voice | `ok` | yes |
 | `install` | `manifest` | `ok` | yes |
+| `location` | a phone GPS fix (`core/cortex_core/link/gps.py` `parse_fix`) | `ok` | yes |
+| `button` | `kind`: tap (the app's talk button) | `ok` | yes |
+| `memory` | `action`: list, add (`name`, `details`, `aliases`), remove (`name`), forget (`item`?) | `items` for list | yes |
+| `fit` | `action`: get, or set with `eye_height_m` (1.0-2.1) | `eye_height_m`, `set` for get | yes |
+
+`fit` writes the safety config (`/var/lib/cortex/safety.json`, `CORTEX_SAFETY_CFG`); the running safety service
+picks it up within 2 s (`safety/config.RELOAD_S`). Setup asks the owner's height in cm; the app sends
+0.936 x height as the eye height, and safety refines it from the floor it sees.
 
 `mac` = base64 HMAC-SHA256 with the link secret over `nonce|id|op|canonical(args)`; canonical JSON has
 sorted keys, no spaces, raw UTF-8. `id` must rise within a connection. The nonce is new per

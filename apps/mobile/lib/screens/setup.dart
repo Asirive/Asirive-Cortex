@@ -116,7 +116,16 @@ class _ScanClaimScreenState extends State<ScanClaimScreen> {
   }
 }
 
-enum _P { helper, pair, confirm, internet, test, done }
+enum _P { helper, pair, confirm, internet, fit, test, done }
+
+/// Eye height from standing height: eyes sit at about 93.6 % of stature in adults (standard anthropometric
+/// proportion). The glasses' obstacle sensor is at eye level, and safety refines this from the ground it sees.
+/// Null when the height is not a whole number of centimetres from 110 to 220 (safety accepts 1.0-2.1 m eye height).
+double? eyeHeightFromCm(String typed) {
+  final cm = int.tryParse(typed.trim());
+  if (cm == null || cm < 110 || cm > 220) return null;
+  return (cm * 0.936).round() / 100;
+}
 
 class HelperFlowScreen extends StatefulWidget {
   const HelperFlowScreen({super.key});
@@ -127,6 +136,7 @@ class HelperFlowScreen extends StatefulWidget {
 class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperFlowScreen> {
   _P page = _P.helper;
   final code = TextEditingController();
+  final height = TextEditingController();
   String? err;
   bool busy = false;
   String? tail;
@@ -154,6 +164,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
   @override
   void dispose() {
     code.dispose();
+    height.dispose();
     super.dispose();
   }
 
@@ -272,6 +283,30 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
     }
   }
 
+  Future<void> _saveHeight() async {
+    final s = SessionScope.of(context);
+    final m = eyeHeightFromCm(height.text);
+    if (m == null) {
+      setState(() => err = 'Type the owner\'s height in centimetres, between 110 and 220. For example 165.');
+      return;
+    }
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    final ok = await s.services.link.setEyeHeight(m);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        busy = false;
+        err = 'Could not reach the pocket box. Check the cable and try again, or skip for now.';
+      });
+      return;
+    }
+    busy = false;
+    _go(_P.test);
+  }
+
   Future<void> _play(String kind) async {
     final s = SessionScope.of(context);
     final ok = await s.services.link.playTest(kind);
@@ -303,12 +338,23 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
         ),
       );
 
-  Widget _top(String pill, {VoidCallback? back, bool stop = true, bool mono = false}) => CxTop(
-        back: back != null,
-        onBack: back,
-        lead: mono ? Padding(padding: const EdgeInsets.only(left: 12, right: 8), child: Text(pill.toUpperCase(), style: Cx.label)) : Padding(padding: EdgeInsets.only(left: back == null ? 0 : 12), child: CxPill(pill, icon: pill == 'Helper mode' ? Icons.person_outline : null)),
-        trailing: stop ? _stopLink() : null,
-      );
+  Widget _top(String pill, {VoidCallback? back, bool stop = true, bool mono = false}) {
+    final Widget label = mono ? Text(pill.toUpperCase(), style: Cx.label) : CxPill(pill, icon: pill == 'Helper mode' ? Icons.person_outline : null);
+    if (back != null && stop) {
+      // Back, step and "Stop helper mode" do not fit one line on a 360-wide phone: the step goes under them.
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CxTop(back: true, onBack: back, trailing: _stopLink()),
+        const SizedBox(height: Cx.s2),
+        label,
+      ]);
+    }
+    return CxTop(
+      back: back != null,
+      onBack: back,
+      lead: Padding(padding: EdgeInsets.only(left: back == null ? 0 : 12, right: mono ? 8 : 0), child: label),
+      trailing: stop ? _stopLink() : null,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -341,9 +387,11 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
               SizedBox(height: 8),
               CxStep(3, 'Share internet', 'Turn on tethering on this phone'),
               SizedBox(height: 8),
-              CxStep(4, 'Test sound and touch', 'The owner confirms they heard and felt it'),
+              CxStep(4, "Owner's height", 'So warnings at head height are right'),
               SizedBox(height: 8),
-              CxStep(5, 'Hand the phone back', 'The owner takes over'),
+              CxStep(5, 'Test sound and touch', 'The owner confirms they heard and felt it'),
+              SizedBox(height: 8),
+              CxStep(6, 'Hand the phone back', 'The owner takes over'),
             ]),
           ),
           CxDashed(
@@ -358,7 +406,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
           CxButton('Start step 1', onTap: () => _go(_P.pair)),
         ]),
       _P.pair => CxScreen(children: [
-          _top('Helper · step 2 of 5', back: () => _go(_P.helper)),
+          _top('Helper · step 2 of 6', back: () => _go(_P.helper)),
           const CxTitle('Connect\nyour glasses', size: 52, height: .98),
           const CxText("This links the pocket box on the cable to the owner's account. It is done once."),
           Container(
@@ -385,7 +433,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
           Text('Helper: read the code to the owner from the box label.', textAlign: TextAlign.center, style: Cx.small),
         ]),
       _P.confirm => CxScreen(children: [
-          _top('Helper · step 2 of 5'),
+          _top('Helper · step 2 of 6'),
           Text('FOR THE OWNER', style: Cx.label),
           const CxTitle('Is this\nyour box?', size: 48, height: .98),
           Semantics(
@@ -432,7 +480,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
                 child: Row(children: [
                   Container(width: 44, height: 44, decoration: const BoxDecoration(color: Cx.accent, shape: BoxShape.circle), child: const Icon(Icons.volume_up, size: 22, color: Cx.ground)),
                   const SizedBox(width: Cx.s3),
-                  const Text('Hear it again', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
+                  const Expanded(child: Text('Hear it again', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text))),
                 ]),
               ),
             ),
@@ -443,13 +491,42 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
           CxButton('No, enter the code again', outline: true, danger: true, onTap: () => _go(_P.pair)),
         ]),
       _P.internet => CxScreen(children: [
-          _top('Helper · step 3 of 5', back: () => _go(_P.confirm), mono: true),
+          _top('Helper · step 3 of 6', back: () => _go(_P.confirm), mono: true),
           const CxTitle('Share your\ninternet'),
           const CxText("The glasses use this phone's internet through the USB cable."),
-          InternetBody(onContinue: () => _go(_P.test)),
+          InternetBody(onContinue: () => _go(_P.fit)),
+        ]),
+      _P.fit => CxScreen(children: [
+          _top('Helper · step 4 of 6', back: () => _go(_P.internet)),
+          const CxTitle('How tall\nis the owner?'),
+          const CxText('The glasses warn about things at head height, like branches and open cabinet doors. They need to know how high the owner\'s eyes are. Ask the owner, or measure them standing in shoes.'),
+          CxField(
+            label: 'Owner\'s height in cm',
+            controller: height,
+            hint: 'For example 165',
+            keyboard: TextInputType.number,
+            error: err,
+            onSubmit: _saveHeight,
+            help: 'Between 110 and 220.',
+          ),
+          ListenableBuilder(
+            listenable: height,
+            builder: (context, _) {
+              final m = eyeHeightFromCm(height.text);
+              return Semantics(
+                liveRegion: true,
+                child: Text(m == null ? 'Eye height: type a height first' : 'Eye height about ${m.toStringAsFixed(2)} m',
+                    style: Cx.body.copyWith(color: Cx.text)),
+              );
+            },
+          ),
+        ], bottom: [
+          CxButton('Save height', onTap: _saveHeight, busy: busy),
+          CxButton('Skip for now', outline: true, onTap: () => _go(_P.test)),
+          Text('Skipped: the glasses guess an average height and learn from the floor as the owner walks.', textAlign: TextAlign.center, style: Cx.small),
         ]),
       _P.test => CxScreen(children: [
-          _top('Helper · step 4 of 5', back: () => _go(_P.internet)),
+          _top('Helper · step 5 of 6', back: () => _go(_P.fit)),
           const CxTitle('Test sound\nand touch'),
           const CxText('Ask the owner to wear the glasses and listen. Play each test, then ask what they heard and felt.'),
           for (final t in const [
@@ -499,7 +576,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
               })),
         ]),
       _P.done => CxScreen(children: [
-          _top('Helper · step 5 of 5', stop: false),
+          _top('Helper · step 6 of 6', stop: false),
           const CxIconBadge(Icons.check),
           const CxTitle('Hand the\nphone back', size: 52, height: .98),
           const CxText('Setup is done. Thank you, helper. The owner takes over now and confirms with their passcode.'),

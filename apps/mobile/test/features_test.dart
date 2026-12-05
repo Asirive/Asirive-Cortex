@@ -397,11 +397,72 @@ void main() {
       expect(h.gw.bodies['PUT /v1/me/beta'], {'enabled': true, 'consent_version': 'v1'});
     });
 
+    testWidgets('things Cortex remembers: list, add, remove, forget', (t) async {
+      final h = Harness()..gw.devices = [dev()];
+      await boot(t, h);
+      await t.tap(find.bySemanticsLabel(RegExp('Settings')));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Things Cortex remembers'));
+      await t.tap(find.text('Things Cortex remembers'));
+      await t.pumpAndSettle();
+      expect(find.text('Keys'), findsOneWidget);
+      expect(find.text('Wallet'), findsOneWidget);
+      expect(find.text('Remove keys'), findsNothing); // built in: cannot be removed
+      await t.enterText(find.byType(TextField).first, 'Water bottle');
+      await t.enterText(find.byType(TextField).last, 'blue metal');
+      await t.ensureVisible(find.text('Add item'));
+      await t.tap(find.text('Add item'));
+      await t.pumpAndSettle();
+      expect(h.link.memory.map((i) => i.name), contains('water bottle'));
+      expect(find.text('Water bottle'), findsOneWidget);
+      expect(find.text('blue metal'), findsOneWidget);
+      // the box's own refusal is shown, not hidden
+      await t.enterText(find.byType(TextField).first, 'keys');
+      await t.ensureVisible(find.text('Add item'));
+      await t.tap(find.text('Add item'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('already an item'), findsOneWidget);
+      final sem = t.ensureSemantics(); // the remove button is its own node, not merged into the item's text
+      await t.pump();
+      expect(t.getSemantics(find.byIcon(Icons.close)).label, 'Remove water bottle');
+      sem.dispose();
+      await t.ensureVisible(find.byIcon(Icons.close));
+      await t.pumpAndSettle();
+      await t.tap(find.byIcon(Icons.close));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Remove').last);
+      await t.pumpAndSettle();
+      expect(h.link.memory.map((i) => i.name), isNot(contains('water bottle')));
+      await t.ensureVisible(find.text('Forget where things were'));
+      await t.tap(find.text('Forget where things were'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Forget all').last);
+      await t.pumpAndSettle();
+      expect(h.link.forgets, 1);
+    });
+
+    testWidgets('things Cortex remembers needs the box, and says so', (t) async {
+      final h = Harness()..gw.devices = [dev()];
+      h.link.memoryUp = false;
+      await boot(t, h);
+      await t.tap(find.bySemanticsLabel(RegExp('Settings')));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Things Cortex remembers'));
+      await t.tap(find.text('Things Cortex remembers'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Plug the pocket box in'), findsOneWidget);
+      h.link.memoryUp = true;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(find.text('Keys'), findsOneWidget);
+    });
+
     testWidgets('feedback sends text only', (t) async {
       final h = Harness()..gw.devices = [dev()];
       await boot(t, h);
       await t.tap(find.bySemanticsLabel(RegExp('Settings')));
       await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Send feedback'));
       await t.tap(find.text('Send feedback'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'It works');
@@ -436,6 +497,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Start with my helper'));
       await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Start step 1')); // six steps: the list scrolls on a small phone
       await t.tap(find.text('Start step 1'));
       await t.pumpAndSettle();
     }
@@ -451,6 +513,7 @@ void main() {
       await t.tap(find.text('Start with my helper'));
       await t.pumpAndSettle();
       expect(find.text('Stop helper mode'), findsOneWidget);
+      await t.ensureVisible(find.text('Start step 1')); // six steps: the list scrolls on a small phone
       await t.tap(find.text('Start step 1'));
       await t.pumpAndSettle();
       // pair: cable out first
@@ -470,6 +533,20 @@ void main() {
       expect(h.gw.bodies['POST /v1/claim']!['device_public_key'], 'AQID');
       await t.tap(find.text('Setting up? Continue to step 4'));
       await t.pumpAndSettle();
+      // fit: the owner's height sets the eye height the obstacle warnings use
+      expect(find.text('Helper · step 4 of 6'), findsOneWidget);
+      await t.enterText(find.byType(TextField), '50');
+      await t.tap(find.text('Save height'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('between 110 and 220'), findsOneWidget);
+      expect(h.link.eyeHeights, isEmpty);
+      await t.enterText(find.byType(TextField), '170');
+      await t.pump();
+      expect(find.textContaining('about 1.59 m'), findsOneWidget);
+      await t.tap(find.text('Save height'));
+      await t.pumpAndSettle();
+      expect(h.link.eyeHeights, [1.59]);
+      expect(find.text('Helper · step 5 of 6'), findsOneWidget);
       await t.tap(find.text('Play a sound'));
       await t.tap(find.text('Make the glasses vibrate'));
       await t.tap(find.text('Say a word'));
@@ -485,6 +562,29 @@ void main() {
       await t.tap(find.text("Owner: I'm ready"));
       await t.pumpAndSettle();
       expect(find.text('WELCOME'), findsWidgets);
+    });
+
+    testWidgets('the height step says so when the box does not take it, and can be skipped', (t) async {
+      final h = Harness();
+      h.link.st = LinkState.connectedOnline;
+      h.link.fitOk = false;
+      await boot(t, h);
+      await toPair(t);
+      await t.enterText(find.byType(TextField), 'K7QM-4TXD');
+      await t.tap(find.text('Pair glasses'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Yes, that is my box'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Setting up? Continue to step 4'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), '158');
+      await t.tap(find.text('Save height'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Could not reach the pocket box'), findsOneWidget);
+      expect(find.text('Helper · step 4 of 6'), findsOneWidget);
+      await t.tap(find.text('Skip for now'));
+      await t.pumpAndSettle();
+      expect(find.text('Helper · step 5 of 6'), findsOneWidget);
     });
 
     testWidgets('a failed hand-over is reported, not hidden', (t) async {

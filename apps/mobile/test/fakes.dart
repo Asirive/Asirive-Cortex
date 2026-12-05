@@ -111,6 +111,45 @@ class FakeLink implements DeviceLink {
     talks++;
     return talkOk;
   }
+
+  bool memoryUp = true; // false: the box cannot be reached
+  final memory = <MemoryItem>[
+    const MemoryItem('keys', '', builtin: true),
+    const MemoryItem('wallet', '', builtin: true),
+  ];
+  int forgets = 0;
+  @override
+  Future<List<MemoryItem>?> memoryItems() async => memoryUp ? List.of(memory) : null;
+  @override
+  Future<String?> addMemoryItem(String name, String details) async {
+    if (!memoryUp) return 'Could not reach the pocket box.';
+    final n = name.trim().toLowerCase();
+    if (memory.any((i) => i.name == n)) return "'$n' is already an item ($n)";
+    memory.add(MemoryItem(n, details.trim()));
+    return null;
+  }
+
+  @override
+  Future<String?> removeMemoryItem(String name) async {
+    if (!memoryUp) return 'Could not reach the pocket box.';
+    memory.removeWhere((i) => i.name == name && !i.builtin);
+    return null;
+  }
+
+  @override
+  Future<String?> forgetMemory() async {
+    if (!memoryUp) return 'Could not reach the pocket box.';
+    forgets++;
+    return null;
+  }
+
+  final eyeHeights = <double>[];
+  bool fitOk = true;
+  @override
+  Future<bool> setEyeHeight(double metres) async {
+    if (fitOk) eyeHeights.add(metres);
+    return fitOk;
+  }
 }
 
 class FakeEngine implements CallEngine {

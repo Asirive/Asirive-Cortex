@@ -45,8 +45,13 @@ class Output(Protocol):
 
 class SafetyService:
     def __init__(self, sensor: Sensor, out: Output, beat: Callable[[], None], cfg: Optional[dict] = None,
-                 clock: Callable[[], float] = time.monotonic):
+                 clock: Callable[[], float] = time.monotonic, reload: Optional[Callable[[], Optional[dict]]] = None):
+        """reload: called every config.RELOAD_S; a dict = a new config file (the wearer's fit from the app), None =
+        unchanged. Applied while running: the warner keeps its memory, perception relearns the ground from the new
+        eye height."""
         self.sensor, self.out, self.beat, self.clock = sensor, out, beat, clock
+        self.reload = reload
+        self._next_reload = clock() + C.RELOAD_S
         self.cfg = C.load(cfg)
         self.perc = Perception(self.cfg)
         self.tilt = Tilt()
@@ -70,6 +75,9 @@ class SafetyService:
         """One iteration. Heartbeat first, so a stall anywhere after it shows up as a missed beat."""
         self.beat()
         now = self.clock()
+        if self.reload is not None and now >= self._next_reload:
+            self._next_reload = now + C.RELOAD_S
+            self._apply_reload()
         try:
             f = self.sensor.read()
         except Exception:  # any sensor fault: count it, never propagate
@@ -102,6 +110,19 @@ class SafetyService:
         for pattern, side in fired:
             self.out.haptic(pattern, side)
         return fired
+
+    def _apply_reload(self) -> None:
+        try:
+            new = self.reload() if self.reload else None
+        except Exception:  # a config read must never take safety down
+            return
+        if new is None:
+            return
+        cfg = C.load(new)
+        if cfg != self.cfg:
+            self.cfg = cfg
+            self.perc = Perception(cfg)  # new eye height (and field of view): learn the ground again from it
+            self.warner.c = cfg
 
     def run(self, should_stop: Callable[[], bool], sleep: Callable[[float], None] = time.sleep) -> None:
         """sensor.read() paces the loop (it waits for the next frame up to its timeout)."""

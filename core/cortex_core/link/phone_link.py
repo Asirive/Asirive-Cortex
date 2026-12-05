@@ -63,6 +63,7 @@ class PhoneLink:
         self.on_location: Optional[Callable[[dict], None]] = None  # the phone's GPS (gps.parse_fix'd), signed op only
         self.memory = None  # cortex_core.memory.store.Store: the app's item list (op "memory"), signed op only
         self.on_button: Optional[Callable[[str], None]] = None  # the app's talk button ("tap"), signed op only
+        self.fit_path: Optional[str] = None  # the safety config file the wearer's eye height goes in (op "fit")
 
     # ---- state ----
     def _secret(self) -> Optional[bytes]:
@@ -199,10 +200,29 @@ class PhoneLink:
                 return {"ok": False, "error": "button not available"}
             self.on_button("tap")
             return {"ok": True}
+        if op == "fit":
+            return self._fit(a)
         if op == "install":
             m = a.get("manifest")
             return {"ok": isinstance(m, dict) and self.hooks.install_update(m)}
         return {"ok": False, "error": "unknown op"}
+
+    def _fit(self, a: dict) -> dict:
+        """Fitting: the wearer's eye height for the safety loop (setup asks the wearer's height; the app converts)."""
+        from cortex_core.safety import config as sc
+        if self.fit_path is None:
+            return {"ok": False, "error": "fit not available"}
+        act = a.get("action")
+        if act == "get":
+            h, was_set = sc.read_fit(self.fit_path)
+            return {"ok": True, "eye_height_m": h, "set": was_set}
+        if act == "set":
+            try:
+                sc.save_fit(self.fit_path, a.get("eye_height_m"))
+            except ValueError as e:
+                return {"ok": False, "error": str(e)}
+            return {"ok": True}
+        return {"ok": False, "error": "unknown fit action"}
 
     def _memory(self, a: dict) -> dict:
         """The app's memory screen: list / add / remove the user's items, forget sightings."""

@@ -157,6 +157,15 @@ class UrlOpener implements Opener {
   }
 }
 
+/// One thing Cortex looks out for and remembers where it saw (core/cortex_core/memory; phone-link op `memory`).
+/// Built-in items (keys, wallet, phone, glasses, bag, cane) cannot be removed.
+class MemoryItem {
+  const MemoryItem(this.name, this.details, {this.builtin = false});
+  final String name;
+  final String details; // what it looks like, e.g. "blue metal bottle"; may be empty
+  final bool builtin;
+}
+
 /// State of the cable to the pocket box, as the app sees it.
 enum LinkState { cableOut, connectedOnline, connectedNoInternet }
 
@@ -173,7 +182,16 @@ abstract class DeviceLink {
   Future<bool> installUpdate(Map<String, dynamic> manifest); // hand the signed update to the box
   Future<bool> playTest(String kind); // 'sound' | 'vibrate' | 'voice' on the glasses
   Future<bool> talk(); // the talk button: the same as a tap on the glasses button (listen on/off, or cut Cortex off)
+  Future<bool> setEyeHeight(double metres); // fitting: the wearer's eye height for the obstacle warnings (op "fit")
+  // Things Cortex remembers (op "memory"). Null list = box not reachable. The edits return null when done, else
+  // why not (the box's own reason, e.g. "'keys' is already an item (keys)").
+  Future<List<MemoryItem>?> memoryItems();
+  Future<String?> addMemoryItem(String name, String details);
+  Future<String?> removeMemoryItem(String name);
+  Future<String?> forgetMemory(); // clears every sighting; the item list stays
 }
+
+const boxUnreachable = 'Could not reach the pocket box. Check the cable and try again.';
 
 class UnavailableLink implements DeviceLink {
   const UnavailableLink();
@@ -197,6 +215,16 @@ class UnavailableLink implements DeviceLink {
   Future<bool> playTest(String kind) async => false;
   @override
   Future<bool> talk() async => false;
+  @override
+  Future<bool> setEyeHeight(double metres) async => false;
+  @override
+  Future<List<MemoryItem>?> memoryItems() async => null;
+  @override
+  Future<String?> addMemoryItem(String name, String details) async => boxUnreachable;
+  @override
+  Future<String?> removeMemoryItem(String name) async => boxUnreachable;
+  @override
+  Future<String?> forgetMemory() async => boxUnreachable;
 }
 
 /// Links that open the app: asirive://verify?token=, asirive://reset?token=, asirive://companion?code=.

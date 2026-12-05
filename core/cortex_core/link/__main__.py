@@ -60,6 +60,7 @@ async def serve(hb: Path, stop: asyncio.Event) -> None:
     phone.on_location = location_sink(gps.GpsForwarder(os.environ.get("CORTEX_GPS_SOCK", gps.SOCK)),
                                       gps.GpsRecorder(NAV_STATE))
     phone.on_button = button_sink(os.environ.get("CORTEX_BUTTON_FIFO", "/run/cortex/button.fifo"))
+    phone.fit_path = os.environ.get("CORTEX_SAFETY_CFG", "/var/lib/cortex/safety.json")  # safety re-reads it live
     try:
         from cortex_core.memory.store import DEFAULT_PATH, Store
         phone.memory = Store(os.environ.get("CORTEX_MEMORY_DB", DEFAULT_PATH))  # the app's item list

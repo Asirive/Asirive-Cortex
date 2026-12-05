@@ -1,6 +1,7 @@
 // Every main screen must lay out without overflow on a small phone, a big phone, and with larger text.
 // An overflow is reported as a FlutterError, which fails the test on its own.
 import 'package:cortex_app/main.dart';
+import 'package:cortex_app/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,7 +13,7 @@ const _phones = {
   'large 430x932': Size(430, 932),
 };
 
-Future<Harness> _boot(WidgetTester t, Size size, double text, {bool signedIn = true, bool intro = true}) async {
+Future<Harness> _boot(WidgetTester t, Size size, double text, {bool signedIn = true, bool intro = true, bool paired = true}) async {
   t.view.physicalSize = size * 3;
   t.view.devicePixelRatio = 3;
   t.platformDispatcher.textScaleFactorTestValue = text;
@@ -26,6 +27,7 @@ Future<Harness> _boot(WidgetTester t, Size size, double text, {bool signedIn = t
       {'id': 'l1', 'companion': 'u2', 'label': 'Hui Min Tan-Abdullah', 'state': 'active', 'grant_location': true, 'grant_call': true},
       {'id': 'l2', 'companion': 'u3', 'label': 'Uncle Ben', 'state': 'pending', 'grant_location': false, 'grant_call': false},
     ];
+  if (!paired) h.gw.devices = [];
   if (intro) await h.store.write('intro_seen', '1');
   if (signedIn) await h.store.write('token', 'tok');
   await h.session.start();
@@ -71,6 +73,30 @@ void main() {
         expect(find.text('Create an account'), findsOneWidget);
         await _press(t, 'Sign in');
         expect(find.text('Forgot your password?'), findsOneWidget);
+      });
+
+      testWidgets('$name: things Cortex remembers lays out', (t) async {
+        final h = await _boot(t, e.value, text);
+        h.link.memory.add(const MemoryItem('water bottle', 'blue metal with a dented lid and a sticker'));
+        await _tab(t, 'Settings');
+        await _press(t, 'Things Cortex remembers');
+        expect(find.text('Add item'), findsOneWidget);
+      });
+
+      testWidgets('$name: setup height step lays out', (t) async {
+        final h = await _boot(t, e.value, text, paired: false);
+        h.link.st = LinkState.connectedOnline;
+        await _press(t, 'SET UP GLASSES');
+        await _press(t, 'Start with my helper');
+        await _press(t, 'Start step 1');
+        await t.enterText(find.byType(TextField), 'K7QM-4TXD');
+        await _press(t, 'Pair glasses');
+        await _press(t, 'Yes, that is my box');
+        await _press(t, 'Setting up? Continue to step 4');
+        expect(find.text('Save height'), findsOneWidget);
+        await t.enterText(find.byType(TextField), '170');
+        await t.pump();
+        expect(find.textContaining('1.59 m'), findsOneWidget);
       });
 
       testWidgets('$name: my location map lays out', (t) async {

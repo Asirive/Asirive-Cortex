@@ -608,7 +608,7 @@ class _InternetBodyState extends State<InternetBody> {
                         height: 12,
                         decoration: BoxDecoration(shape: BoxShape.circle, color: busy ? Cx.faintC : (reachable == true ? Cx.accent : Cx.danger))))),
             const SizedBox(width: 10),
-            Text(busy ? 'Testing' : status, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text)),
+            Expanded(child: Text(busy ? 'Testing' : status, style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 16, fontWeight: FontWeight.w600, color: Cx.text))),
           ]),
         ),
         const SizedBox(height: 10),
