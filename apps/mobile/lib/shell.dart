@@ -180,6 +180,7 @@ class _Nav extends StatelessWidget {
                     selected: i == index,
                     label: '${_labels[tabs[i]]}${i == index ? ', current' : ''}',
                     excludeSemantics: true,
+                    onTap: () => onTap(i),
                     child: CxPress(
                       onTap: () => onTap(i),
                       scale: .92,

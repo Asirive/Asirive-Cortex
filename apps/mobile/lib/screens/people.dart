@@ -52,6 +52,14 @@ class _PeopleScreenState extends State<PeopleScreen> {
     final s = SessionScope.of(context);
     final active = s.links.owned.where((c) => c.state == 'active').toList();
     final waiting = s.links.owned.where((c) => c.state == 'pending').toList();
+    Future<void> cancelInvite(String id) async {
+      try {
+        await s.api.revoke(s.token!, id);
+        await s.refresh();
+      } on ApiException {
+        // shown again on the next refresh
+      }
+    }
     return CxScreen(tab: true, onRefresh: s.refresh, children: [
       const CxTop(back: false, lead: CxTitle('My people', size: 36, height: 1.05)),
       const CxText('Chosen by you. You decide what each one can see.'),
@@ -62,6 +70,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
           button: true,
           label: '${c.label}. ${c.location ? 'Sees where you are.' : 'Cannot see where you are.'} ${c.call ? 'Can call.' : 'Cannot call.'}',
           excludeSemantics: true,
+          onTap: () => push(context, GrantsScreen(link: c)),
           child: CxPress(
             onTap: () => push(context, GrantsScreen(link: c)),
             scale: .97,
@@ -99,16 +108,10 @@ class _PeopleScreenState extends State<PeopleScreen> {
               button: true,
               label: 'Cancel invite for ${c.label}',
               excludeSemantics: true,
+              onTap: () => cancelInvite(c.id),
               child: CxPress(
-                onTap: () async {
-                  try {
-                    await s.api.revoke(s.token!, c.id);
-                    await s.refresh();
-                  } on ApiException {
-                    // shown again on the next refresh
-                  }
-                },
-                child: const SizedBox(height: 44, child: Center(child: Text('Cancel invite', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, fontWeight: FontWeight.w600, color: Cx.danger)))),
+                onTap: () => cancelInvite(c.id),
+                child: const SizedBox(height: 48, child: Center(child: Text('Cancel invite', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 15, fontWeight: FontWeight.w600, color: Cx.danger)))),
               ),
             ),
           ]),

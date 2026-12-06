@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../scope.dart';
 import '../theme.dart';
+import '../ui.dart';
 import '../widgets.dart';
 
 class _Step {
@@ -34,6 +35,8 @@ class _IntroScreenState extends State<IntroScreen> {
       _dir = to > i ? 1 : -1;
       i = to;
     });
+    // Focus stays on the Next button, so say what the new step is.
+    announce(context, 'Step ${to + 1} of ${_steps.length}. ${_steps[to].title.replaceAll('\n', ' ')}');
   }
 
   static final _steps = <_Step>[

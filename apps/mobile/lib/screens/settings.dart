@@ -157,6 +157,7 @@ class SwitchSideScreen extends StatelessWidget {
             button: true,
             label: '$mono. $big. $d${current ? '. Current' : ''}',
             excludeSemantics: true,
+            onTap: () => pick(side),
             child: CxPress(
               onTap: () => pick(side),
               scale: .97,

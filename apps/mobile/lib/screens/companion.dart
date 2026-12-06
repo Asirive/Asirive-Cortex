@@ -52,7 +52,7 @@ class _FollowingScreenState extends State<FollowingScreen> {
         CxTile(
             child: Row(children: [
           Expanded(child: Text(note, style: Cx.body.copyWith(color: Cx.text))),
-          Semantics(button: true, label: 'Dismiss', excludeSemantics: true, child: CxPress(onTap: () => setState(() => s.inviteNote = null), child: SizedBox(width: 44, height: 44, child: Icon(Icons.close, size: 20, color: Cx.faintC)))),
+          Semantics(button: true, label: 'Dismiss', excludeSemantics: true, onTap: () => setState(() => s.inviteNote = null), child: CxPress(onTap: () => setState(() => s.inviteNote = null), child: SizedBox(width: 48, height: 48, child: Icon(Icons.close, size: 20, color: Cx.faintC)))),
         ])),
       if (list.isEmpty) const CxTile(child: CxText('Nobody yet. When someone invites you, enter or scan their code here.')),
       for (var i = 0; i < list.length; i++) _PersonTile(f: list[i], first: i == 0, seen: ages[list[i].ownerId]),
@@ -76,6 +76,7 @@ class _PersonTile extends StatelessWidget {
             enabled: onTap != null,
             label: off ? '$label, not shared' : label,
             excludeSemantics: true,
+            onTap: onTap,
             child: CxPress(
               onTap: onTap,
               scale: .95,

@@ -52,6 +52,7 @@ class SetupIntroScreen extends StatelessWidget {
         button: true,
         label: 'Hear this screen. Cortex reads it aloud',
         excludeSemantics: true,
+        onTap: () => s.services.speaker.say(_introSpoken),
         child: CxPress(
           onTap: () => s.services.speaker.say(_introSpoken),
           scale: .98,
@@ -332,9 +333,10 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
         button: true,
         label: 'Stop helper mode',
         excludeSemantics: true,
+        onTap: _stop,
         child: CxPress(
           onTap: _stop,
-          child: const SizedBox(height: 44, child: Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Center(child: Text('Stop helper mode', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w600, color: Cx.danger))))),
+          child: const SizedBox(height: 48, child: Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Center(child: Text('Stop helper mode', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w600, color: Cx.danger))))),
         ),
       );
 
@@ -471,6 +473,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
             button: true,
             label: 'Hear it again',
             excludeSemantics: true,
+            onTap: () => SessionScope.of(context).services.speaker.say('The pocket box ends in ${tail!.split('').join(' ')}.'),
             child: CxPress(
               onTap: () => SessionScope.of(context).services.speaker.say('The pocket box ends in ${tail!.split('').join(' ')}.'),
               scale: .98,
@@ -538,6 +541,7 @@ class _HelperFlowScreenState extends State<HelperFlowScreen> with Ticker<HelperF
               button: true,
               label: '${t.$2}. ${t.$3}${tested[t.$1] == true ? '. Played' : ''}',
               excludeSemantics: true,
+              onTap: () => _play(t.$1),
               child: CxPress(
                 onTap: () => _play(t.$1),
                 scale: .97,

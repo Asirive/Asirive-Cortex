@@ -333,7 +333,7 @@ class _MyMapScreenState extends State<MyMapScreen> {
             button: true,
             label: 'Close place',
             excludeSemantics: true,
-            child: SizedBox(width: 44, height: 32, child: Align(alignment: Alignment.topRight, child: Icon(Icons.close, size: 20, color: Cx.faintC))),
+            child: SizedBox(width: 48, height: 48, child: Align(alignment: Alignment.centerRight, child: Icon(Icons.close, size: 20, color: Cx.faintC))),
           ),
         ),
       ]),
@@ -364,7 +364,7 @@ class _SearchBar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         height: 48,
         padding: const EdgeInsets.only(left: Cx.s4, right: Cx.s1),
-        decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: Cx.lineC)),
+        decoration: BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: Cx.outlineC)),
         child: Row(children: [
           Icon(Icons.search, size: 20, color: Cx.faintC),
           const SizedBox(width: Cx.s2),
@@ -393,7 +393,7 @@ class _SearchBar extends StatelessWidget {
                     listenable: controller,
                     builder: (context, _) => controller.text.isEmpty
                         ? const SizedBox()
-                        : Semantics(button: true, label: 'Clear search', excludeSemantics: true, child: CxPress(onTap: onClear, child: Icon(Icons.close, size: 18, color: Cx.faintC))),
+                        : Semantics(button: true, label: 'Clear search', excludeSemantics: true, onTap: onClear, child: CxPress(onTap: onClear, child: SizedBox(width: 48, height: 48, child: Icon(Icons.close, size: 18, color: Cx.faintC)))),
                   ),
           ),
         ]),
@@ -425,6 +425,7 @@ class _Results extends StatelessWidget {
                     button: true,
                     label: '${r.name}. ${r.detail}${m == null ? '' : '. ${distanceWords(m)} away'}',
                     excludeSemantics: true,
+                    onTap: () => onPick(r),
                     child: CxPress(
                       onTap: () => onPick(r),
                       scale: .98,
@@ -493,9 +494,10 @@ class _ViewersRow extends StatelessWidget {
           button: true,
           label: 'Manage who can see my location',
           excludeSemantics: true,
+          onTap: () => ShellNav.go(AppTab.people, context),
           child: CxPress(
               onTap: () => ShellNav.go(AppTab.people, context),
-              child: const SizedBox(height: 44, child: Center(child: Text('Manage', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w600, color: Cx.accent))))),
+              child: const SizedBox(height: 48, child: Center(child: Text('Manage', style: TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 14, fontWeight: FontWeight.w600, color: Cx.accent))))),
         ),
       ]),
     );
