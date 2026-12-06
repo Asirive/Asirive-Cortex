@@ -109,6 +109,15 @@
       },
       "modes": "all",
       "spoken_by": "template"
+    },
+    {
+      "name": "guide_to",
+      "description": "Guide the user by camera to something near them, such as the door, a chair, a table or the lift. Use for: guide me to the door, find the chair, where is the exit. Not for places on the map: use search_places for those.",
+      "parameters": {
+        "target": {"type": "string", "description": "The thing to find, one or two words, e.g. door", "required": true}
+      },
+      "modes": "all",
+      "spoken_by": "template"
     }
   ]
 }
