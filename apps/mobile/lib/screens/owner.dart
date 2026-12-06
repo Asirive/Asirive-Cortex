@@ -178,6 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
         button: true,
         label: 'Find a place. Opens the map',
         excludeSemantics: true,
+        onTap: () => push(context, const MyMapScreen(search: true)),
         child: CxPress(
           onTap: () => push(context, const MyMapScreen(search: true)),
           scale: .98,
@@ -292,6 +293,7 @@ class _WideTile extends StatelessWidget {
         button: true,
         label: '$title. $sub',
         excludeSemantics: true,
+        onTap: onTap,
         child: CxPress(
           onTap: onTap,
           scale: .97,
@@ -341,6 +343,7 @@ class _GoTile extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: CxPress(
           onTap: onTap,
           scale: .96,
@@ -483,6 +486,7 @@ class _TalkTile extends StatelessWidget {
         button: true,
         label: 'Talk to Cortex. The same as the glasses button: tap to start or stop listening, or to stop Cortex talking.',
         excludeSemantics: true,
+        onTap: onTap,
         child: GestureDetector(
           onTap: onTap,
           child: Container(
@@ -510,6 +514,7 @@ class _PauseTile extends StatelessWidget {
         button: true,
         label: 'Pause the assistant',
         excludeSemantics: true,
+        onTap: onTap,
         child: CxPress(
           onTap: onTap,
           scale: .94,

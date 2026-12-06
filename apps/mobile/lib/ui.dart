@@ -1,11 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import 'scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+/// Says [text] through TalkBack / VoiceOver (polite: it waits for what is being read). For changes that happen
+/// without focus moving, like the next step of a flow.
+void announce(BuildContext context, String text) {
+  if (!MediaQuery.supportsAnnounceOf(context)) return;
+  SemanticsService.sendAnnouncement(View.of(context), text, Directionality.of(context));
+}
 
 /// Opens [page] with the app's page transition (see CxPageTransitions).
 void push(BuildContext context, Widget page) =>
@@ -159,6 +167,7 @@ class CxRow extends StatelessWidget {
         button: onTap != null,
         label: detail == null ? label : '$label, $detail',
         excludeSemantics: true,
+        onTap: onTap,
         child: CxPress(
           onTap: onTap,
           scale: .98,
@@ -256,12 +265,13 @@ class CxChoice<T> extends StatelessWidget {
               selected: e.key == value,
               label: '${e.value}${e.key == value ? ', current' : ''}',
               excludeSemantics: true,
+              onTap: () => onChanged(e.key),
               child: CxPress(
                 onTap: () => onChanged(e.key),
                 child: AnimatedContainer(
                   duration: Mo.of(context, Mo.base),
                   curve: Mo.emphasized,
-                  constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
+                  constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   decoration: BoxDecoration(
                       color: e.key == value ? Cx.accent : Colors.transparent,
@@ -318,11 +328,12 @@ class CxSegmented extends StatelessWidget {
                       selected: i == index,
                       label: '${options[i]}${i == index ? ', current' : ''}',
                       excludeSemantics: true,
+                      onTap: () => onChanged(i),
                       child: CxPress(
                         onTap: () => onChanged(i),
                         scale: .95,
                         child: Container(
-                          constraints: const BoxConstraints(minHeight: 44),
+                          constraints: const BoxConstraints(minHeight: 48),
                           alignment: Alignment.center,
                           color: Colors.transparent,
                           child: AnimatedDefaultTextStyle(

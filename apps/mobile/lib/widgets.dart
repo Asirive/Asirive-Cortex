@@ -76,8 +76,31 @@ class _CxScreenState extends State<CxScreen> with SingleTickerProviderStateMixin
         ]
       ];
 
+  /// What a screen reader announces when this screen opens: the big title if there is one, else the small top label.
+  String? get _name {
+    for (final w in widget.children) {
+      if (w is CxTitle) return w.text.replaceAll('\n', ' ');
+      if (w is CxTop) {
+        final lead = w.lead;
+        if (lead is CxTitle) return lead.text.replaceAll('\n', ' ');
+      }
+    }
+    for (final w in widget.children) {
+      if (w is CxTop && w.title != null) return w.title;
+    }
+    return null;
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final name = widget.tab ? null : _name;
+    final body = _body(context);
+    if (name == null) return body;
+    // Names the screen for TalkBack and VoiceOver as it opens, so focus does not start on "Back" with no context.
+    return Semantics(scopesRoute: true, namesRoute: true, explicitChildNodes: true, label: name, child: body);
+  }
+
+  Widget _body(BuildContext context) => Scaffold(
         body: LayoutBuilder(
           builder: (context, box) {
             final top = math.max(MediaQuery.paddingOf(context).top + Cx.s1, 28.0);
@@ -192,9 +215,9 @@ class _LogoPainter extends CustomPainter {
   bool shouldRepaint(covariant _LogoPainter old) => old.t != t;
 }
 
-/// A 44px round icon button with an outline (back, torch, status, account).
+/// A 48px round icon button with an outline (back, torch, status, account).
 class CxRound extends StatelessWidget {
-  const CxRound({super.key, required this.child, required this.label, this.onTap, this.border, this.fill = Cx.surface, this.size = 44, this.toggled});
+  const CxRound({super.key, required this.child, required this.label, this.onTap, this.border, this.fill = Cx.surface, this.size = 48, this.toggled});
   final Widget child;
   final String label;
   final VoidCallback? onTap;
@@ -208,6 +231,7 @@ class CxRound extends StatelessWidget {
         toggled: toggled,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: CxPress(
           onTap: onTap,
           scale: .9,
@@ -344,6 +368,7 @@ class CxButton extends StatelessWidget {
       enabled: !off && !busy,
       label: busy ? '$label, working' : label,
       excludeSemantics: true,
+      onTap: busy ? null : onTap,
       child: CxPress(
         onTap: busy ? null : onTap,
         scale: .97,
@@ -356,7 +381,7 @@ class CxButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: outline ? Colors.transparent : (off ? Cx.outlineC : Cx.accent),
             borderRadius: BorderRadius.circular(h / 2),
-            border: outline ? Border.all(color: danger ? Cx.dangerLine : Cx.outlineC, width: 1.5) : null,
+            border: outline ? Border.all(color: danger ? Cx.danger : Cx.outlineC, width: 1.5) : null,
           ),
           child: AnimatedSwitcher(
             duration: Mo.reduced(context) ? Duration.zero : Mo.base,
@@ -427,7 +452,7 @@ class CxTile extends StatelessWidget {
     );
     if (onTap != null) box = CxPress(onTap: onTap, scale: .975, child: box);
     if (semanticLabel == null) return box;
-    return Semantics(container: true, button: onTap != null, label: semanticLabel, excludeSemantics: onTap != null, child: box);
+    return Semantics(container: true, button: onTap != null, label: semanticLabel, excludeSemantics: onTap != null, onTap: onTap, child: box);
   }
 }
 
@@ -470,15 +495,17 @@ class _CxFieldState extends State<CxField> {
     final multi = widget.lines > 1;
     final code = widget.code;
     final err = widget.error;
-    final border = err == null ? Cx.lineC : Cx.danger;
+    final border = err == null ? Cx.outlineC : Cx.danger; // 3:1 against the page, so the field's edge can be seen
     OutlineInputBorder ob(Color c, double w) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(multi ? Cx.tileRadius : (code ? 32 : 26)), borderSide: BorderSide(color: c, width: w));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.only(left: Cx.s2, bottom: Cx.s2), child: Text(widget.label.toUpperCase(), style: Cx.label)),
+      ExcludeSemantics(child: Padding(padding: const EdgeInsets.only(left: Cx.s2, bottom: Cx.s2), child: Text(widget.label.toUpperCase(), style: Cx.label))),
       // Height comes from the padding around the text, so it stays 52 (64 for codes) at normal size and
       // grows with large text instead of clipping it.
       Builder(
-        builder: (context) => TextField(
+        builder: (context) => Semantics(
+          label: widget.label, // the visible label above is not tied to the box, so name the box itself
+          child: TextField(
           controller: widget.controller,
           obscureText: hidden,
           keyboardType: multi ? TextInputType.multiline : widget.keyboard,
@@ -505,18 +532,20 @@ class _CxFieldState extends State<CxField> {
                     button: true,
                     label: hidden ? 'Show password' : 'Hide password',
                     excludeSemantics: true,
+                    onTap: () => setState(() => hidden = !hidden),
                     child: CxPress(
                       onTap: () => setState(() => hidden = !hidden),
                       scale: .9,
                       child: SizedBox(
                         width: 56,
-                        height: 44,
+                        height: 48,
                         child: Icon(hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20, color: Cx.faintC),
                       ),
                     ),
                   )
                 : null,
           ),
+        ),
         ),
       ),
       AnimatedSize(
@@ -674,7 +703,7 @@ class CxPager extends StatelessWidget {
       );
 }
 
-/// Text link, 44px high touch target.
+/// Text link, 48px high touch target.
 class CxLink extends StatelessWidget {
   const CxLink(this.label, {super.key, required this.onTap, this.semanticLabel});
   final String label;
@@ -685,11 +714,12 @@ class CxLink extends StatelessWidget {
         button: true,
         label: semanticLabel ?? label,
         excludeSemantics: true,
+        onTap: onTap,
         child: CxPress(
           onTap: onTap,
           scale: .94,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Cx.s2),
               child: Center(
@@ -760,7 +790,7 @@ class _CxSliderState extends State<CxSlider> {
               onHorizontalDragCancel: () => setState(() => held = false),
               onHorizontalDragUpdate: (d) => at(d.localPosition.dx),
               child: SizedBox(
-                height: 44,
+                height: 48,
                 child: Stack(alignment: Alignment.centerLeft, children: [
                   Container(height: 6, decoration: BoxDecoration(color: Cx.outlineC, borderRadius: BorderRadius.circular(3))),
                   Container(height: 6, width: 13 + v * (w - 26), decoration: BoxDecoration(color: Cx.accent, borderRadius: BorderRadius.circular(3))),

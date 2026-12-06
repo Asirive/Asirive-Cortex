@@ -216,6 +216,7 @@ class _Rb extends StatelessWidget {
         toggled: color == null ? on : null,
         label: semantic ?? label,
         excludeSemantics: true,
+        onTap: onTap,
         child: CxPress(
           onTap: onTap,
           scale: .9,

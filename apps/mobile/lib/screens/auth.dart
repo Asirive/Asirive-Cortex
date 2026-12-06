@@ -23,6 +23,7 @@ class CxYellowLink extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: onTap,
         child: CxPress(
           onTap: onTap,
           scale: .97,

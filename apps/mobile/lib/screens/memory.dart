@@ -143,6 +143,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
               button: true,
               label: 'Remove ${i.name}',
               excludeSemantics: true,
+              onTap: () => _remove(i),
               child: CxPress(
                 onTap: () => _remove(i),
                 scale: .9,
