@@ -66,6 +66,20 @@ $hf = 'https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF/resolve/main'
 Get-File "$hf/LFM3-Omni-2B-Q4_0.gguf" (Join-Path $Models 'LFM3-Omni-2B-Q4_0.gguf')
 Get-File "$hf/mmproj-LFM3-Omni-2B-Q8_0.gguf" (Join-Path $Models 'mmproj-LFM3-Omni-2B-Q8_0.gguf')
 
+Step 'firewall (so the phone can reach the box)'
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$rule = 'Cortex sim'
+if (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue) { Write-Host 'rule exists' }
+elseif ($admin) {
+  New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -Profile Private -Program $Py -Protocol TCP -LocalPort 8765 | Out-Null
+  New-NetFirewallRule -DisplayName "$rule beacon" -Direction Inbound -Action Allow -Profile Private -Program $Py -Protocol UDP -LocalPort 8766 | Out-Null
+  Write-Host 'added inbound rules for the venv python (Private networks only): TCP 8765, UDP 8766'
+} else {
+  Write-Warning 'Not an administrator, so no firewall rule was added: the phone cannot reach the box until one exists. In an admin PowerShell run:'
+  Write-Host "  New-NetFirewallRule -DisplayName '$rule' -Direction Inbound -Action Allow -Profile Private -Program '$Py' -Protocol TCP -LocalPort 8765"
+  Write-Host "  New-NetFirewallRule -DisplayName '$rule beacon' -Direction Inbound -Action Allow -Profile Private -Program '$Py' -Protocol UDP -LocalPort 8766"
+}
+
 Step 'run script'
 $Run = Join-Path $Root 'run-cortex-sim.ps1'
 @"
