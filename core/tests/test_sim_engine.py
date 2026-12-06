@@ -268,6 +268,18 @@ def test_speaking_mutes_the_mic_and_barge_in_cuts(eng_with):
     assert out[-1]["type"] == "done" and out[-1]["cancelled"] is True
 
 
+def test_a_blip_does_not_cut_an_answer(eng_with):
+    srv, eng = eng_with(lambda b: ["w "] * 40, delay=0.05)
+    eng.set_listening(True)
+    feed(eng, np.zeros(8000, np.int16))
+    it = eng.ask("tell me a long story")
+    next(it)
+    feed(eng, speech(0.3))        # a cough, a click: shorter than barge_in_ms
+    feed(eng, np.zeros(16000, np.int16))
+    out = drain(it)
+    assert out[-1]["type"] == "done" and not out[-1].get("cancelled")
+
+
 def test_wav_bytes_roundtrip():
     import io, wave
     w = wave.open(io.BytesIO(wav_bytes(speech(0.1))))

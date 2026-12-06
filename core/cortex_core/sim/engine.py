@@ -80,7 +80,8 @@ class SimEngine:
         self.tool_bias = float(self.cfg.get("tool_bias", 0.0))
         self.skip_cos = float(self.cfg.get("skip_cos", 0.98))
         self.image_w, self.image_h = (int(x) for x in self.cfg.get("image_size", (480, 270)))
-        self.mute_tail_s = float(self.cfg.get("mute_tail_ms", 300)) / 1000
+        self.barge_in_ms = int(self.cfg.get("barge_in_ms", 400))
+        self.mute_tail_s = float(self.cfg.get("mute_tail_ms", 700)) / 1000
         self._views: queue.Queue = queue.Queue()
         self._answer: queue.Queue = queue.Queue()
         self._voice: queue.Queue = queue.Queue()
@@ -101,6 +102,7 @@ class SimEngine:
         self._utt_start_t = 0.0
         self._talking = False
         self._mute_until = 0.0
+        self._barged = False
         self._voice_now = False                # the running/last answer was a spoken question's
         self._t_open = time.monotonic()
         self._closed = False
@@ -560,6 +562,12 @@ class SimEngine:
         if self._utt:
             self._utt.append(a)
         self._preroll.append(a)
+        if self.vad.speech_ms >= self.barge_in_ms and not self._barged:
+            self._barged = True  # a blip or a cough must not cut an answer: only speech that goes on does
+            with self._mu:
+                running = self._busy in ("ask", "voice", "tool", "peek")
+            if running:
+                self.cancel()
         for ev in evs:
             if ev[0] == "end":
                 self._finish_utterance(ev[1], ev[2])
@@ -568,10 +576,7 @@ class SimEngine:
                 self._emit({"type": "speech_end", "at_ms": ev[1], "speech_ms": 0, "dropped": True})
 
     def _on_speech_start(self, at_ms: int) -> None:
-        with self._mu:
-            running = self._busy in ("ask", "voice", "tool", "peek")
-        if running:  # barge-in: the user spoke over an answer still being made
-            self.cancel()
+        self._barged = False  # barge-in is decided in push_audio once the speech has lasted barge_in_ms
         self._emit({"type": "speech_start", "at_ms": at_ms})
 
     def _finish_utterance(self, at_ms: int, speech_ms: int) -> None:
