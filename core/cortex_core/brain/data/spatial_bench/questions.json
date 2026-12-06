@@ -1,0 +1,4012 @@
+{
+ "version": 2,
+ "questions": [
+  {
+   "id": "sg01-01",
+   "image": "sg01",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What does the blue sign on the pole say?",
+   "answer": "dismount and push",
+   "type": "text",
+   "accept": "dismount"
+  },
+  {
+   "id": "sg01-02",
+   "image": "sg01",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road with the traffic on the left or on the right of the walkway?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg01-03",
+   "image": "sg01",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the thick white pillar in the foreground on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg01-04",
+   "image": "sg01",
+   "place": "walkway",
+   "category": "ordering",
+   "difficulty": "medium",
+   "question": "Walking forward along the path, what do you reach first: the yellow tactile strips on the ground, or the green rubbish bin?",
+   "answer": "tactile strips",
+   "type": "choice",
+   "choices": [
+    "rubbish bin",
+    "tactile strips"
+   ]
+  },
+  {
+   "id": "sg01-05",
+   "image": "sg01",
+   "place": "walkway",
+   "category": "counting",
+   "difficulty": "hard",
+   "question": "How many separate yellow tactile paving strips cross the path ahead?",
+   "answer": 3,
+   "type": "count"
+  },
+  {
+   "id": "sg01-06",
+   "image": "sg01",
+   "place": "walkway",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the blue sign mounted on the same pole that holds up the roof edge, in the right foreground? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg02-01",
+   "image": "sg02",
+   "place": "walkway",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which person is closest to the camera: the woman in the dark blue top on the left, or the man in the black jacket in the middle?",
+   "answer": "woman",
+   "type": "choice",
+   "choices": [
+    "man",
+    "woman"
+   ]
+  },
+  {
+   "id": "sg02-02",
+   "image": "sg02",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the closest person on the left or the right side of the walkway?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg02-03",
+   "image": "sg02",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is there a thick pillar standing right next to the path on the right side in the foreground? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg02-04",
+   "image": "sg02",
+   "place": "walkway",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Are bicycles parked on the left or the right side in the distance?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg02-05",
+   "image": "sg02",
+   "place": "walkway",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "What is the floor of the walkway made of: tiles, grass, or sand?",
+   "answer": "tiles",
+   "type": "choice",
+   "choices": [
+    "sand",
+    "tiles",
+    "grass"
+   ]
+  },
+  {
+   "id": "sg02-06",
+   "image": "sg02",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "easy",
+   "question": "Is a car driving along this walkway? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg03-01",
+   "image": "sg03",
+   "place": "walkway",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many benches are visible?",
+   "answer": 2,
+   "type": "count"
+  },
+  {
+   "id": "sg03-02",
+   "image": "sg03",
+   "place": "walkway",
+   "category": "distance",
+   "difficulty": "easy",
+   "question": "Which bench is closer to the camera: the one in the lower right or the one further back in the middle left?",
+   "answer": "lower right",
+   "type": "choice",
+   "choices": [
+    "middle left",
+    "lower right"
+   ]
+  },
+  {
+   "id": "sg03-03",
+   "image": "sg03",
+   "place": "walkway",
+   "category": "hierarchy",
+   "difficulty": "easy",
+   "question": "What colour are the bases of the roof pillars: yellow, red, or blue?",
+   "answer": "yellow",
+   "type": "choice",
+   "choices": [
+    "red",
+    "yellow",
+    "blue"
+   ]
+  },
+  {
+   "id": "sg03-04",
+   "image": "sg03",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the red fire hydrant to the left or to the right of the red-leafed plant?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg03-05",
+   "image": "sg03",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is the roof over the walkway on the left or the right side of the picture?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg03-06",
+   "image": "sg03",
+   "place": "walkway",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is anyone sitting on the bench in the foreground? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg04-01",
+   "image": "sg04",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What station name is on the green sign above the walkway?",
+   "answer": "Kallang",
+   "type": "text",
+   "accept": "kallang"
+  },
+  {
+   "id": "sg04-02",
+   "image": "sg04",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What is the station code shown on that sign?",
+   "answer": "EW10",
+   "type": "text",
+   "accept": "ew\\s?-?10"
+  },
+  {
+   "id": "sg04-03",
+   "image": "sg04",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which way does the arrow on the green sign point: ahead, left, or right?",
+   "answer": "ahead",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left",
+    "ahead"
+   ]
+  },
+  {
+   "id": "sg04-04",
+   "image": "sg04",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the green railing on the left or the right of the path?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg04-05",
+   "image": "sg04",
+   "place": "walkway",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many people are walking on the covered path?",
+   "answer": 1,
+   "type": "count"
+  },
+  {
+   "id": "sg04-06",
+   "image": "sg04",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What word is painted on the ground?",
+   "answer": "SLOW",
+   "type": "text",
+   "accept": "slow"
+  },
+  {
+   "id": "sg04-07",
+   "image": "sg04",
+   "place": "walkway",
+   "category": "ordering",
+   "difficulty": "medium",
+   "question": "Walking forward, which do you reach first: the word painted on the ground, or the man walking ahead?",
+   "answer": "painted word",
+   "type": "choice",
+   "choices": [
+    "painted word",
+    "man walking ahead"
+   ]
+  },
+  {
+   "id": "sg04-08",
+   "image": "sg04",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "easy",
+   "question": "Is the path blocked by an obstacle? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg05-01",
+   "image": "sg05",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "Which station is named on the dark green sign overhead?",
+   "answer": "King Albert Park",
+   "type": "text",
+   "accept": "king\\s*albert"
+  },
+  {
+   "id": "sg05-02",
+   "image": "sg05",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What is the station code on that sign?",
+   "answer": "DT6",
+   "type": "text",
+   "accept": "dt\\s?-?6"
+  },
+  {
+   "id": "sg05-03",
+   "image": "sg05",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the concrete wall on the left or the right of the path?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg05-04",
+   "image": "sg05",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the vine-covered greenery in the foreground on the left or the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg05-05",
+   "image": "sg05",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is there a roof support post close to the path on the left or the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg05-06",
+   "image": "sg05",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "hard",
+   "question": "What is at the bottom right edge of the path: a drain grating, a step, or a puddle?",
+   "answer": "drain grating",
+   "type": "choice",
+   "choices": [
+    "step",
+    "drain grating",
+    "puddle"
+   ]
+  },
+  {
+   "id": "sg05-07",
+   "image": "sg05",
+   "place": "walkway",
+   "category": "scene",
+   "difficulty": "medium",
+   "question": "Is there a person in a wheelchair ahead on the path? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg05-08",
+   "image": "sg05",
+   "place": "walkway",
+   "category": "ordering",
+   "difficulty": "medium",
+   "question": "Walking forward, which do you reach first: the green sign overhead, or the group of people with the wheelchair?",
+   "answer": "sign overhead",
+   "type": "choice",
+   "choices": [
+    "group of people",
+    "sign overhead"
+   ]
+  },
+  {
+   "id": "sg06-01",
+   "image": "sg06",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "How far is Marina South Pier according to the sign?",
+   "answer": "40 m",
+   "type": "text",
+   "accept": "\\b40\\s*m"
+  },
+  {
+   "id": "sg06-02",
+   "image": "sg06",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "How far is Marina Bay Cruise Centre according to the sign?",
+   "answer": "500 m",
+   "type": "text",
+   "accept": "\\b500\\s*m"
+  },
+  {
+   "id": "sg06-03",
+   "image": "sg06",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "According to the sign, which way do you go for Marina South Pier: ahead, left, or right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left",
+    "ahead"
+   ]
+  },
+  {
+   "id": "sg06-04",
+   "image": "sg06",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "According to the sign, which way do you go for Marina Bay Cruise Centre: ahead, left, or right?",
+   "answer": "ahead",
+   "type": "choice",
+   "choices": [
+    "ahead",
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg06-05",
+   "image": "sg06",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is the sign hanging from the roof above the path? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg07-01",
+   "image": "sg07",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the roof over the walkway on the left or the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg07-02",
+   "image": "sg07",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the grass lawn on the left or the right of the path?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg07-03",
+   "image": "sg07",
+   "place": "walkway",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which person is closest to the camera: the woman with the black bag on the left, or the man with the purple backpack?",
+   "answer": "woman",
+   "type": "choice",
+   "choices": [
+    "woman",
+    "man"
+   ]
+  },
+  {
+   "id": "sg07-04",
+   "image": "sg07",
+   "place": "walkway",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is this scene during the day or at night?",
+   "answer": "night",
+   "type": "choice",
+   "choices": [
+    "night",
+    "day"
+   ]
+  },
+  {
+   "id": "sg07-05",
+   "image": "sg07",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Are there lights fixed under the roof? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg07-06",
+   "image": "sg07",
+   "place": "walkway",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is there a bicycle in the picture? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg08-01",
+   "image": "sg08",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What is the bottom line of the large green overhead sign?",
+   "answer": "Pasir Ris Bus Interchange",
+   "type": "text",
+   "accept": "pasir\\s*ris\\s*bus"
+  },
+  {
+   "id": "sg08-02",
+   "image": "sg08",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What does the brown sign on the pole on the left say?",
+   "answer": "Give Way to Pedestrians",
+   "type": "text",
+   "accept": "give\\s*way"
+  },
+  {
+   "id": "sg08-03",
+   "image": "sg08",
+   "place": "walkway",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which sign is nearer to the camera: the large green sign with MRT, or the small green sign with the P?",
+   "answer": "large green sign with MRT",
+   "type": "choice",
+   "choices": [
+    "small green sign with the P",
+    "large green sign with MRT"
+   ]
+  },
+  {
+   "id": "sg08-04",
+   "image": "sg08",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the pink-red bus on the left or the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg08-05",
+   "image": "sg08",
+   "place": "walkway",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many people are walking on the path ahead?",
+   "answer": 2,
+   "type": "count"
+  },
+  {
+   "id": "sg08-06",
+   "image": "sg08",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which way does the arrow on the small green P sign point: ahead, left, or right?",
+   "answer": "ahead",
+   "type": "choice",
+   "choices": [
+    "ahead",
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg08-07",
+   "image": "sg08",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the mesh fence on the left or the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg08-08",
+   "image": "sg08",
+   "place": "walkway",
+   "category": "ordering",
+   "difficulty": "hard",
+   "question": "Walking forward, which do you pass first: the large green MRT sign hanging overhead, or the brown Give Way to Pedestrians sign on the left?",
+   "answer": "large green MRT sign",
+   "type": "choice",
+   "choices": [
+    "brown Give Way sign",
+    "large green MRT sign"
+   ]
+  },
+  {
+   "id": "sg09-01",
+   "image": "sg09",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What station name is on the green sign overhead?",
+   "answer": "Lavender",
+   "type": "text",
+   "accept": "lavender"
+  },
+  {
+   "id": "sg09-02",
+   "image": "sg09",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which way does the arrow on that sign point: ahead, left, or right?",
+   "answer": "ahead",
+   "type": "choice",
+   "choices": [
+    "left",
+    "ahead",
+    "right"
+   ]
+  },
+  {
+   "id": "sg09-03",
+   "image": "sg09",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road with the car on the left or on the right of the walkway?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg09-04",
+   "image": "sg09",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the green metal fence on the left or the right of the walkway?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg09-05",
+   "image": "sg09",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Are there short concrete posts between the walkway and the road ahead? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg09-06",
+   "image": "sg09",
+   "place": "walkway",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is the walkway empty of people? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg10-01",
+   "image": "sg10",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What does the green sign hanging far ahead say?",
+   "answer": "Singapore Sports Hub",
+   "type": "text",
+   "accept": "sports\\s*hub"
+  },
+  {
+   "id": "sg10-02",
+   "image": "sg10",
+   "place": "walkway",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "Which way does the arrow on that sign point: ahead, left, or right?",
+   "answer": "ahead",
+   "type": "choice",
+   "choices": [
+    "right",
+    "ahead",
+    "left"
+   ]
+  },
+  {
+   "id": "sg10-03",
+   "image": "sg10",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is the path ahead clear of people? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg10-04",
+   "image": "sg10",
+   "place": "walkway",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the white corrugated fence on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg10-05",
+   "image": "sg10",
+   "place": "walkway",
+   "category": "ordering",
+   "difficulty": "medium",
+   "question": "Walking forward, which do you pass first: the first roof pole on the right, or the green sign far ahead?",
+   "answer": "roof pole",
+   "type": "choice",
+   "choices": [
+    "roof pole",
+    "green sign"
+   ]
+  },
+  {
+   "id": "sg10-06",
+   "image": "sg10",
+   "place": "walkway",
+   "category": "obstacle",
+   "difficulty": "easy",
+   "question": "Is there a bench along the path? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg11-01",
+   "image": "sg11",
+   "place": "footbridge",
+   "category": "hierarchy",
+   "difficulty": "easy",
+   "question": "Is the pedestrian bridge above the road or below the road?",
+   "answer": "above",
+   "type": "choice",
+   "choices": [
+    "below",
+    "above"
+   ]
+  },
+  {
+   "id": "sg11-02",
+   "image": "sg11",
+   "place": "footbridge",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the staircase that leads up to the bridge on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg11-03",
+   "image": "sg11",
+   "place": "footbridge",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "What colour is the festive garland strung across the street?",
+   "answer": "gold",
+   "type": "choice",
+   "choices": [
+    "red",
+    "gold",
+    "white"
+   ]
+  },
+  {
+   "id": "sg11-04",
+   "image": "sg11",
+   "place": "footbridge",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What brand name is written on the round red sign on the left lamp post?",
+   "answer": "Hitachi",
+   "type": "text",
+   "accept": "hitachi"
+  },
+  {
+   "id": "sg11-05",
+   "image": "sg11",
+   "place": "footbridge",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What is the name on the tall building at the back?",
+   "answer": "Shaw Centre",
+   "type": "text",
+   "accept": "shaw"
+  },
+  {
+   "id": "sg11-06",
+   "image": "sg11",
+   "place": "footbridge",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the dark car crossing under the bridge on the left or the right of the picture?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg12-01",
+   "image": "sg12",
+   "place": "footbridge",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What is written on the sign above the entrance?",
+   "answer": "Suntec City & Convention Centre",
+   "type": "text",
+   "accept": "suntec"
+  },
+  {
+   "id": "sg12-02",
+   "image": "sg12",
+   "place": "footbridge",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which way does the arrow on that sign point: ahead, left, or right?",
+   "answer": "ahead",
+   "type": "choice",
+   "choices": [
+    "ahead",
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg12-03",
+   "image": "sg12",
+   "place": "footbridge",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "What is directly ahead beyond the sign: an escalator with stairs, a plain wall, or a road?",
+   "answer": "escalator with stairs",
+   "type": "choice",
+   "choices": [
+    "escalator with stairs",
+    "plain wall",
+    "road"
+   ]
+  },
+  {
+   "id": "sg12-04",
+   "image": "sg12",
+   "place": "footbridge",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the man in the dark uniform standing on the left or the right of the stairs?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg12-05",
+   "image": "sg12",
+   "place": "footbridge",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the yellow notice board on the left or the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg12-06",
+   "image": "sg12",
+   "place": "footbridge",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Who is closer to the camera: the woman in the orange headscarf, or the man in the dark uniform?",
+   "answer": "woman",
+   "type": "choice",
+   "choices": [
+    "man",
+    "woman"
+   ]
+  },
+  {
+   "id": "sg12-07",
+   "image": "sg12",
+   "place": "footbridge",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many children are holding an adult's hand in the foreground?",
+   "answer": 1,
+   "type": "count"
+  },
+  {
+   "id": "sg12-08",
+   "image": "sg12",
+   "place": "footbridge",
+   "category": "scene",
+   "difficulty": "medium",
+   "question": "Is the man in the dark uniform sitting down? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg13-01",
+   "image": "sg13",
+   "place": "footbridge",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the stadium dome to the left or to the right of the covered bridge?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg13-02",
+   "image": "sg13",
+   "place": "footbridge",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the road with the light trails above, below, or at the same level as the bridge deck?",
+   "answer": "below",
+   "type": "choice",
+   "choices": [
+    "above",
+    "below",
+    "same level"
+   ]
+  },
+  {
+   "id": "sg13-03",
+   "image": "sg13",
+   "place": "footbridge",
+   "category": "obstacle",
+   "difficulty": "easy",
+   "question": "Is the bridge deck covered by a roof? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg13-04",
+   "image": "sg13",
+   "place": "footbridge",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is this scene during the day or at night?",
+   "answer": "night",
+   "type": "choice",
+   "choices": [
+    "day",
+    "night"
+   ]
+  },
+  {
+   "id": "sg13-05",
+   "image": "sg13",
+   "place": "footbridge",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is nearer to the camera: the stadium dome or the tall city buildings on the far right?",
+   "answer": "stadium dome",
+   "type": "choice",
+   "choices": [
+    "tall city buildings",
+    "stadium dome"
+   ]
+  },
+  {
+   "id": "sg14-01",
+   "image": "sg14",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the zebra crossing on the left or the right of the picture?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg14-02",
+   "image": "sg14",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Are the steps going up the slope to the left or to the right of the brown signpost?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg14-03",
+   "image": "sg14",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "hard",
+   "question": "What textured surface is at the bottom edge of the picture next to the crossing: a tactile warning surface, a puddle, or stairs?",
+   "answer": "tactile warning surface",
+   "type": "choice",
+   "choices": [
+    "stairs",
+    "tactile warning surface",
+    "puddle"
+   ]
+  },
+  {
+   "id": "sg14-04",
+   "image": "sg14",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is any car visible on the road? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg14-05",
+   "image": "sg14",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "What colour are the painted markings beside the zebra stripes: yellow, red, or blue?",
+   "answer": "yellow",
+   "type": "choice",
+   "choices": [
+    "yellow",
+    "blue",
+    "red"
+   ]
+  },
+  {
+   "id": "sg14-06",
+   "image": "sg14",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is there a traffic light at this crossing? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg15-01",
+   "image": "sg15",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the red truck on the left or the right side of the street?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg15-02",
+   "image": "sg15",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Does the arrow on the round blue sign on the island point down-left or down-right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg15-03",
+   "image": "sg15",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What does the white sign at the far left edge say besides the P?",
+   "answer": "SMU Admin",
+   "type": "text",
+   "accept": "smu|admin"
+  },
+  {
+   "id": "sg15-04",
+   "image": "sg15",
+   "place": "crossing",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is closer to the camera: the traffic island with the blue arrow sign, or the black car on the left?",
+   "answer": "traffic island",
+   "type": "choice",
+   "choices": [
+    "traffic island",
+    "black car"
+   ]
+  },
+  {
+   "id": "sg15-05",
+   "image": "sg15",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "easy",
+   "question": "Does a zebra crossing lie directly across the road ahead? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg15-06",
+   "image": "sg15",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the person walking on the pavement on the left or the right side?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg15-07",
+   "image": "sg15",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is there a traffic light at this crossing? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg16-01",
+   "image": "sg16",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the small roofed shelter on the left or the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg16-02",
+   "image": "sg16",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the bus on the left or the right edge of the picture?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg16-03",
+   "image": "sg16",
+   "place": "crossing",
+   "category": "hierarchy",
+   "difficulty": "easy",
+   "question": "What is above the road in the background: a flyover, a tunnel, or only sky?",
+   "answer": "flyover",
+   "type": "choice",
+   "choices": [
+    "only sky",
+    "tunnel",
+    "flyover"
+   ]
+  },
+  {
+   "id": "sg16-04",
+   "image": "sg16",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What road name is on the green street sign near the traffic lights?",
+   "answer": "Bt Timah Rd",
+   "type": "text",
+   "accept": "timah"
+  },
+  {
+   "id": "sg16-05",
+   "image": "sg16",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "What colour is the nearest traffic light: green, red, or amber?",
+   "answer": "green",
+   "type": "choice",
+   "choices": [
+    "red",
+    "green",
+    "amber"
+   ]
+  },
+  {
+   "id": "sg16-06",
+   "image": "sg16",
+   "place": "crossing",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many blue square pedestrian-crossing signs are visible?",
+   "answer": 2,
+   "type": "count"
+  },
+  {
+   "id": "sg16-07",
+   "image": "sg16",
+   "place": "crossing",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many white zebra stripes are painted across the road ahead?",
+   "answer": 4,
+   "type": "count"
+  },
+  {
+   "id": "sg16-08",
+   "image": "sg16",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "medium",
+   "question": "Is anyone crossing the road on the zebra stripes? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg17-01",
+   "image": "sg17",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What road name is on the green street sign?",
+   "answer": "Cantonment Link",
+   "type": "text",
+   "accept": "cantonment"
+  },
+  {
+   "id": "sg17-02",
+   "image": "sg17",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "easy",
+   "question": "What colour is the pedestrian signal showing: red or green?",
+   "answer": "red",
+   "type": "choice",
+   "choices": [
+    "green",
+    "red"
+   ]
+  },
+  {
+   "id": "sg17-03",
+   "image": "sg17",
+   "place": "crossing",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many short grey bollards with yellow-and-black chevrons stand in the gap in the middle of the picture?",
+   "answer": 2,
+   "type": "count"
+  },
+  {
+   "id": "sg17-04",
+   "image": "sg17",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the elevated road structure on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg17-05",
+   "image": "sg17",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Are the grey electrical boxes to the left or to the right of the bollards?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg17-06",
+   "image": "sg17",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is the ground wet? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg17-07",
+   "image": "sg17",
+   "place": "crossing",
+   "category": "ordering",
+   "difficulty": "hard",
+   "question": "Which is closer to the camera: the two short bollards or the grey electrical boxes?",
+   "answer": "bollards",
+   "type": "choice",
+   "choices": [
+    "electrical boxes",
+    "bollards"
+   ]
+  },
+  {
+   "id": "sg17-08",
+   "image": "sg17",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "easy",
+   "question": "Is the pedestrian signal green? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg18-01",
+   "image": "sg18",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What road name is written on the large green sign?",
+   "answer": "Jalan Kayu",
+   "type": "text",
+   "accept": "jalan\\s*kayu"
+  },
+  {
+   "id": "sg18-02",
+   "image": "sg18",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What letters are on the blue box on that sign?",
+   "answer": "TPE",
+   "type": "text",
+   "accept": "\\btpe\\b"
+  },
+  {
+   "id": "sg18-03",
+   "image": "sg18",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which way does the arrow on the green sign point: left or right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg18-04",
+   "image": "sg18",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the cement mixer truck on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg18-05",
+   "image": "sg18",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the zebra crossing on the left or on the right of the picture?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg18-06",
+   "image": "sg18",
+   "place": "crossing",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which vehicle is closer to the camera: the white car at the lower right, or the green taxi in the middle?",
+   "answer": "white car",
+   "type": "choice",
+   "choices": [
+    "white car",
+    "green taxi"
+   ]
+  },
+  {
+   "id": "sg18-07",
+   "image": "sg18",
+   "place": "crossing",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many white stripes does the zebra crossing have?",
+   "answer": 4,
+   "type": "count"
+  },
+  {
+   "id": "sg19-01",
+   "image": "sg19",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What word is on the red octagonal sign?",
+   "answer": "STOP",
+   "type": "text",
+   "accept": "\\bstop\\b"
+  },
+  {
+   "id": "sg19-02",
+   "image": "sg19",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the large steel bollard in the foreground on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg19-03",
+   "image": "sg19",
+   "place": "crossing",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Which sign is higher on the pole: the red STOP sign or the blue arrow sign?",
+   "answer": "blue arrow sign",
+   "type": "choice",
+   "choices": [
+    "red STOP sign",
+    "blue arrow sign"
+   ]
+  },
+  {
+   "id": "sg19-04",
+   "image": "sg19",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "What colour are the two lines painted along the road edge: yellow, white, or red?",
+   "answer": "yellow",
+   "type": "choice",
+   "choices": [
+    "white",
+    "red",
+    "yellow"
+   ]
+  },
+  {
+   "id": "sg19-05",
+   "image": "sg19",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the orange traffic cone on the left or on the right of the sign pole?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg19-06",
+   "image": "sg19",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "medium",
+   "question": "Is there a bus in the picture? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg20-01",
+   "image": "sg20",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What number is shown on the countdown display of the pedestrian signal?",
+   "answer": "2",
+   "type": "text",
+   "accept": "\\b0?2\\b|\\btwo\\b"
+  },
+  {
+   "id": "sg20-02",
+   "image": "sg20",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "easy",
+   "question": "What colour is the walking figure on the pedestrian signal: green or red?",
+   "answer": "green",
+   "type": "choice",
+   "choices": [
+    "green",
+    "red"
+   ]
+  },
+  {
+   "id": "sg20-03",
+   "image": "sg20",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the woman in the black and white dress on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg20-04",
+   "image": "sg20",
+   "place": "crossing",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Which is higher on the pole: the blue pedestrian sign or the traffic signal box?",
+   "answer": "blue pedestrian sign",
+   "type": "choice",
+   "choices": [
+    "blue pedestrian sign",
+    "traffic signal box"
+   ]
+  },
+  {
+   "id": "sg20-05",
+   "image": "sg20",
+   "place": "crossing",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the covered shelter on the left or on the right of the signal pole?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg20-06",
+   "image": "sg20",
+   "place": "crossing",
+   "category": "distance",
+   "difficulty": "hard",
+   "question": "Which is farther from the camera: the woman in the black and white dress, or the pole holding the signals?",
+   "answer": "woman",
+   "type": "choice",
+   "choices": [
+    "woman",
+    "pole"
+   ]
+  },
+  {
+   "id": "sg20-07",
+   "image": "sg20",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is the pedestrian signal showing a red standing figure? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg21-01",
+   "image": "sg21",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What number does the pedestrian countdown show?",
+   "answer": "19",
+   "type": "text",
+   "accept": "\\b19\\b|nineteen"
+  },
+  {
+   "id": "sg21-02",
+   "image": "sg21",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What number is on the round sign with a red border near the middle right?",
+   "answer": "50",
+   "type": "text",
+   "accept": "\\b50\\b|fifty"
+  },
+  {
+   "id": "sg21-03",
+   "image": "sg21",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What place name is on the green street sign at the top right?",
+   "answer": "Vista Exchange Green",
+   "type": "text",
+   "accept": "vista"
+  },
+  {
+   "id": "sg21-04",
+   "image": "sg21",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the signal with the green walking man on the left or on the right of the picture?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg21-05",
+   "image": "sg21",
+   "place": "crossing",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Who is closer to the camera: the man in the pink shirt or the woman in the orange dress?",
+   "answer": "man in the pink shirt",
+   "type": "choice",
+   "choices": [
+    "man in the pink shirt",
+    "woman in the orange dress"
+   ]
+  },
+  {
+   "id": "sg22-01",
+   "image": "sg22",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "What colour is the paved surface in the foreground: red, grey, or green?",
+   "answer": "red",
+   "type": "choice",
+   "choices": [
+    "green",
+    "red",
+    "grey"
+   ]
+  },
+  {
+   "id": "sg22-02",
+   "image": "sg22",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Does the arrow on the round blue sign point down-left or down-right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg22-03",
+   "image": "sg22",
+   "place": "crossing",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "What is closest to the camera: the red paved surface, the striped zebra crossing, or the yellow taxi?",
+   "answer": "red paved surface",
+   "type": "choice",
+   "choices": [
+    "striped zebra crossing",
+    "red paved surface",
+    "yellow taxi"
+   ]
+  },
+  {
+   "id": "sg22-04",
+   "image": "sg22",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the yellow taxi on the left or the right side of the picture?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg22-05",
+   "image": "sg22",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "What colour is the taxi?",
+   "answer": "yellow",
+   "type": "choice",
+   "choices": [
+    "yellow",
+    "blue",
+    "white"
+   ]
+  },
+  {
+   "id": "sg22-06",
+   "image": "sg22",
+   "place": "crossing",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is anyone standing on the red paved area? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg23-01",
+   "image": "sg23",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What height limit is shown on the round sign on the pillar?",
+   "answer": "4.5 m",
+   "type": "text",
+   "accept": "4\\.5"
+  },
+  {
+   "id": "sg23-02",
+   "image": "sg23",
+   "place": "crossing",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What road name is on the small green street sign in the middle?",
+   "answer": "Jelebu Rd",
+   "type": "text",
+   "accept": "jelebu"
+  },
+  {
+   "id": "sg23-03",
+   "image": "sg23",
+   "place": "crossing",
+   "category": "hierarchy",
+   "difficulty": "easy",
+   "question": "What is above the road ahead: an elevated viaduct, a tunnel, or only sky?",
+   "answer": "elevated viaduct",
+   "type": "choice",
+   "choices": [
+    "only sky",
+    "elevated viaduct",
+    "tunnel"
+   ]
+  },
+  {
+   "id": "sg23-04",
+   "image": "sg23",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the white car on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg23-05",
+   "image": "sg23",
+   "place": "crossing",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the man in the striped shirt next to the pillar on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg23-06",
+   "image": "sg23",
+   "place": "crossing",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is closer to the camera: the zebra crossing or the big support pillar?",
+   "answer": "zebra crossing",
+   "type": "choice",
+   "choices": [
+    "support pillar",
+    "zebra crossing"
+   ]
+  },
+  {
+   "id": "sg23-07",
+   "image": "sg23",
+   "place": "crossing",
+   "category": "obstacle",
+   "difficulty": "hard",
+   "question": "Is there a yellow tactile paving strip between the pavement and the zebra crossing? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg24-01",
+   "image": "sg24",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What does the sign on the shelter roof say?",
+   "answer": "B03 Robinson Rd",
+   "type": "text",
+   "accept": "robinson"
+  },
+  {
+   "id": "sg24-02",
+   "image": "sg24",
+   "place": "bus_stop",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many short bollards stand between the shelter and the road?",
+   "answer": 2,
+   "type": "count"
+  },
+  {
+   "id": "sg24-03",
+   "image": "sg24",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the white van on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg24-04",
+   "image": "sg24",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road on the left or on the right of the bus shelter?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg24-05",
+   "image": "sg24",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the black-and-yellow chevron sign on the left or on the right edge of the picture?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg24-06",
+   "image": "sg24",
+   "place": "bus_stop",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is closer to the camera: the white van or the nearer short bollard?",
+   "answer": "bollard",
+   "type": "choice",
+   "choices": [
+    "bollard",
+    "white van"
+   ]
+  },
+  {
+   "id": "sg24-07",
+   "image": "sg24",
+   "place": "bus_stop",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is nearest to the camera: the bus shelter, the black-and-yellow chevron sign post on the right, or the white van?",
+   "answer": "chevron sign post",
+   "type": "choice",
+   "choices": [
+    "bus shelter",
+    "white van",
+    "chevron sign post"
+   ]
+  },
+  {
+   "id": "sg24-08",
+   "image": "sg24",
+   "place": "bus_stop",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is anyone sitting in the shelter? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg25-01",
+   "image": "sg25",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What place name is written on the bus stop sign?",
+   "answer": "The Verge",
+   "type": "text",
+   "accept": "verge"
+  },
+  {
+   "id": "sg25-02",
+   "image": "sg25",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What is the bus stop number on the sign?",
+   "answer": "07539",
+   "type": "text",
+   "accept": "0?7539"
+  },
+  {
+   "id": "sg25-03",
+   "image": "sg25",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the covered shelter on the left or on the right of the sign pole?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg25-04",
+   "image": "sg25",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road with the cars on the left or on the right of the sign pole?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg25-05",
+   "image": "sg25",
+   "place": "bus_stop",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Who is closer to the camera: the man in the pink shirt by the pole, or the woman in black sitting on the orange bench?",
+   "answer": "man in the pink shirt",
+   "type": "choice",
+   "choices": [
+    "woman in black",
+    "man in the pink shirt"
+   ]
+  },
+  {
+   "id": "sg25-06",
+   "image": "sg25",
+   "place": "bus_stop",
+   "category": "hierarchy",
+   "difficulty": "easy",
+   "question": "Which is at the top of the sign: the stop name panel, or the list of bus numbers?",
+   "answer": "stop name panel",
+   "type": "choice",
+   "choices": [
+    "stop name panel",
+    "list of bus numbers"
+   ]
+  },
+  {
+   "id": "sg25-07",
+   "image": "sg25",
+   "place": "bus_stop",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is the road dry? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg26-01",
+   "image": "sg26",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What height limit does the blue sign on the roof edge show?",
+   "answer": "4.5 m",
+   "type": "text",
+   "accept": "4\\.5"
+  },
+  {
+   "id": "sg26-02",
+   "image": "sg26",
+   "place": "bus_stop",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is that blue height sign fixed to the edge of the shelter roof, above head height? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg26-03",
+   "image": "sg26",
+   "place": "bus_stop",
+   "category": "counting",
+   "difficulty": "hard",
+   "question": "How many short orange-and-grey bollards stand along the kerb in the picture?",
+   "answer": 3,
+   "type": "count"
+  },
+  {
+   "id": "sg26-04",
+   "image": "sg26",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road on the left or on the right of the shelter?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg26-05",
+   "image": "sg26",
+   "place": "bus_stop",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Are the people waiting under the roof on the left side or on the right side of the picture?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg27-01",
+   "image": "sg27",
+   "place": "bus_stop",
+   "category": "distance",
+   "difficulty": "easy",
+   "question": "Which bicycles are closer to the camera: the green ones or the blue ones?",
+   "answer": "green",
+   "type": "choice",
+   "choices": [
+    "green",
+    "blue"
+   ]
+  },
+  {
+   "id": "sg27-02",
+   "image": "sg27",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road with the cars on the left or on the right of the bicycles?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg27-03",
+   "image": "sg27",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Are the two pedestrians walking away in the distance on the left or on the right side of the picture?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg27-04",
+   "image": "sg27",
+   "place": "bus_stop",
+   "category": "hierarchy",
+   "difficulty": "easy",
+   "question": "Is the shelter roof over the pavement at the top left or the top right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg27-05",
+   "image": "sg27",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What company name is printed in red on the side of the white car at the left?",
+   "answer": "Strides Premier",
+   "type": "text",
+   "accept": "strides"
+  },
+  {
+   "id": "sg27-06",
+   "image": "sg27",
+   "place": "bus_stop",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is anyone riding a bicycle? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg28-01",
+   "image": "sg28",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What is the bus stop number on the sign?",
+   "answer": "81029",
+   "type": "text",
+   "accept": "81029"
+  },
+  {
+   "id": "sg28-02",
+   "image": "sg28",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What road does the bus stop sign mention?",
+   "answer": "Lor 28 Geylang",
+   "type": "text",
+   "accept": "geylang|lor\\s*28|lorong\\s*28"
+  },
+  {
+   "id": "sg28-03",
+   "image": "sg28",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the shelter on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg28-04",
+   "image": "sg28",
+   "place": "bus_stop",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Who is closer to the camera: the man in the red shirt, or the man in the white shirt?",
+   "answer": "man in the red shirt",
+   "type": "choice",
+   "choices": [
+    "man in the red shirt",
+    "man in the white shirt"
+   ]
+  },
+  {
+   "id": "sg28-05",
+   "image": "sg28",
+   "place": "bus_stop",
+   "category": "hierarchy",
+   "difficulty": "easy",
+   "question": "Which is higher on the pole: the blue bus icon sign or the number panel?",
+   "answer": "bus icon sign",
+   "type": "choice",
+   "choices": [
+    "number panel",
+    "bus icon sign"
+   ]
+  },
+  {
+   "id": "sg29-01",
+   "image": "sg29",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What does the bus stop sign say after 'opp'?",
+   "answer": "Downtown East",
+   "type": "text",
+   "accept": "downtown"
+  },
+  {
+   "id": "sg29-02",
+   "image": "sg29",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What is the bus stop number?",
+   "answer": "78101",
+   "type": "text",
+   "accept": "78101"
+  },
+  {
+   "id": "sg29-03",
+   "image": "sg29",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "Is bus service 354 listed on the sign? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg29-04",
+   "image": "sg29",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road on the left or on the right of the shelter?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg29-05",
+   "image": "sg29",
+   "place": "bus_stop",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many people are sitting on the bench in the distance?",
+   "answer": 1,
+   "type": "count"
+  },
+  {
+   "id": "sg29-06",
+   "image": "sg29",
+   "place": "bus_stop",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is the floor under the shelter wet? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg29-07",
+   "image": "sg29",
+   "place": "bus_stop",
+   "category": "ordering",
+   "difficulty": "medium",
+   "question": "Walking forward under the shelter, which do you pass first: the bus stop sign at the top left, or the first yellow-black bollard?",
+   "answer": "bus stop sign",
+   "type": "choice",
+   "choices": [
+    "bollard",
+    "bus stop sign"
+   ]
+  },
+  {
+   "id": "sg29-08",
+   "image": "sg29",
+   "place": "bus_stop",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is the road dry? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg30-01",
+   "image": "sg30",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which station is named on the bus stop sign?",
+   "answer": "Dhoby Ghaut",
+   "type": "text",
+   "accept": "dhoby"
+  },
+  {
+   "id": "sg30-02",
+   "image": "sg30",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What is the bus stop number?",
+   "answer": "08057",
+   "type": "text",
+   "accept": "0?8057"
+  },
+  {
+   "id": "sg30-03",
+   "image": "sg30",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the large illuminated advertisement on the left or on the right of the sign?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg30-04",
+   "image": "sg30",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the yellow car on the left or on the right of the red car?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg30-05",
+   "image": "sg30",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What bank name is on the building at the top right?",
+   "answer": "UBS",
+   "type": "text",
+   "accept": "\\bubs\\b"
+  },
+  {
+   "id": "sg30-06",
+   "image": "sg30",
+   "place": "bus_stop",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "What colour are the traffic lights in the distance: red or green?",
+   "answer": "red",
+   "type": "choice",
+   "choices": [
+    "green",
+    "red"
+   ]
+  },
+  {
+   "id": "sg30-07",
+   "image": "sg30",
+   "place": "bus_stop",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is it daytime? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg31-01",
+   "image": "sg31",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What number is shown on the front of the bus?",
+   "answer": "190",
+   "type": "text",
+   "accept": "\\b190\\b"
+  },
+  {
+   "id": "sg31-02",
+   "image": "sg31",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the bus on the left or on the right of the bus stop sign?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg31-03",
+   "image": "sg31",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the shelter roof on the left or on the right of the sign?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg31-04",
+   "image": "sg31",
+   "place": "bus_stop",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is closest to the camera: the grey electrical cabinet, the bus stop sign, or the bus?",
+   "answer": "grey electrical cabinet",
+   "type": "choice",
+   "choices": [
+    "bus",
+    "grey electrical cabinet",
+    "bus stop sign"
+   ]
+  },
+  {
+   "id": "sg31-05",
+   "image": "sg31",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which bus operator name is written on the side of the bus?",
+   "answer": "SG Bus",
+   "type": "text",
+   "accept": "sg\\s*bus|sbs"
+  },
+  {
+   "id": "sg31-06",
+   "image": "sg31",
+   "place": "bus_stop",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "What stands between the camera and the bus: a hedge, a tree, or a fence?",
+   "answer": "hedge",
+   "type": "choice",
+   "choices": [
+    "tree",
+    "hedge",
+    "fence"
+   ]
+  },
+  {
+   "id": "sg32-01",
+   "image": "sg32",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What does the black sign hanging from the roof say?",
+   "answer": "Bus to City",
+   "type": "text",
+   "accept": "bus\\s*to\\s*city"
+  },
+  {
+   "id": "sg32-02",
+   "image": "sg32",
+   "place": "bus_stop",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is that sign hanging from the roof above the pavement? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg32-03",
+   "image": "sg32",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road on the left or on the right of the covered pavement with the bollards?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg32-04",
+   "image": "sg32",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the woman sitting down on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg32-05",
+   "image": "sg32",
+   "place": "bus_stop",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is closer to the camera: the Bus to City sign, or the round clock on the far structure to the left?",
+   "answer": "Bus to City sign",
+   "type": "choice",
+   "choices": [
+    "round clock",
+    "Bus to City sign"
+   ]
+  },
+  {
+   "id": "sg32-06",
+   "image": "sg32",
+   "place": "bus_stop",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Are there plants growing on the wall on the right side? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg32-07",
+   "image": "sg32",
+   "place": "bus_stop",
+   "category": "ordering",
+   "difficulty": "medium",
+   "question": "Walking forward along the covered pavement, which do you pass first: the chevron bollard at the bottom right, or the hanging Bus to City sign?",
+   "answer": "bollard",
+   "type": "choice",
+   "choices": [
+    "bollard",
+    "Bus to City sign"
+   ]
+  },
+  {
+   "id": "sg33-01",
+   "image": "sg33",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What does the bus stop sign say under the number?",
+   "answer": "former Railway Stn",
+   "type": "text",
+   "accept": "railway"
+  },
+  {
+   "id": "sg33-02",
+   "image": "sg33",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What is the bus stop number?",
+   "answer": "14069",
+   "type": "text",
+   "accept": "14069"
+  },
+  {
+   "id": "sg33-03",
+   "image": "sg33",
+   "place": "bus_stop",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "Is bus service 131 listed on the sign? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg33-04",
+   "image": "sg33",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the road on the left or on the right of the covered pavement?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg33-05",
+   "image": "sg33",
+   "place": "bus_stop",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the grey hoarding wall on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg33-06",
+   "image": "sg33",
+   "place": "bus_stop",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is there an elevated structure above the pavement at the top left? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg33-07",
+   "image": "sg33",
+   "place": "bus_stop",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is closer to the camera: the bus stop sign pole, or the nearest chevron bollard?",
+   "answer": "sign pole",
+   "type": "choice",
+   "choices": [
+    "bollard",
+    "sign pole"
+   ]
+  },
+  {
+   "id": "sg33-08",
+   "image": "sg33",
+   "place": "bus_stop",
+   "category": "scene",
+   "difficulty": "medium",
+   "question": "Is anyone waiting in the shelter? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg34-01",
+   "image": "sg34",
+   "place": "bus_interchange",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What number is shown on the bus destination display?",
+   "answer": "89",
+   "type": "text",
+   "accept": "\\b89\\b"
+  },
+  {
+   "id": "sg34-02",
+   "image": "sg34",
+   "place": "bus_interchange",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What company name is written on the side of the large cream bus?",
+   "answer": "SBS Transit",
+   "type": "text",
+   "accept": "sbs"
+  },
+  {
+   "id": "sg34-03",
+   "image": "sg34",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the woman in the striped top on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg34-04",
+   "image": "sg34",
+   "place": "bus_interchange",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the metal railing between the camera and the waiting people? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg34-05",
+   "image": "sg34",
+   "place": "bus_interchange",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which bus is closer to the camera: the large cream double-decker or the white bus on the left?",
+   "answer": "cream double-decker",
+   "type": "choice",
+   "choices": [
+    "cream double-decker",
+    "white bus"
+   ]
+  },
+  {
+   "id": "sg35-01",
+   "image": "sg35",
+   "place": "bus_interchange",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which berth number is shown on the information display on the left?",
+   "answer": "3",
+   "type": "text",
+   "accept": "\\b3\\b|three"
+  },
+  {
+   "id": "sg35-02",
+   "image": "sg35",
+   "place": "bus_interchange",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which bus service arrives first on that display, in 7 minutes?",
+   "answer": "334",
+   "type": "text",
+   "accept": "334"
+  },
+  {
+   "id": "sg35-03",
+   "image": "sg35",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the information display on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg35-04",
+   "image": "sg35",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the yellow mural wall on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg35-05",
+   "image": "sg35",
+   "place": "bus_interchange",
+   "category": "hierarchy",
+   "difficulty": "easy",
+   "question": "What hangs from the ceiling in the middle: a ceiling fan or a chandelier?",
+   "answer": "ceiling fan",
+   "type": "choice",
+   "choices": [
+    "ceiling fan",
+    "chandelier"
+   ]
+  },
+  {
+   "id": "sg35-06",
+   "image": "sg35",
+   "place": "bus_interchange",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Are yellow tactile paving lines laid on the floor? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg35-07",
+   "image": "sg35",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Which is further to the left: the information display or the green Don't say BOJIO stand?",
+   "answer": "information display",
+   "type": "choice",
+   "choices": [
+    "green stand",
+    "information display"
+   ]
+  },
+  {
+   "id": "sg36-01",
+   "image": "sg36",
+   "place": "bus_interchange",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which place name is on the large white sign on the mural?",
+   "answer": "Jurong East",
+   "type": "text",
+   "accept": "jurong\\s*east"
+  },
+  {
+   "id": "sg36-02",
+   "image": "sg36",
+   "place": "bus_interchange",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many people wearing yellow-green safety vests are visible on the left side?",
+   "answer": 3,
+   "type": "count"
+  },
+  {
+   "id": "sg36-03",
+   "image": "sg36",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the ceiling fan on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg36-04",
+   "image": "sg36",
+   "place": "bus_interchange",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the mesh fencing above or below the yellow mural wall?",
+   "answer": "above",
+   "type": "choice",
+   "choices": [
+    "above",
+    "below"
+   ]
+  },
+  {
+   "id": "sg36-05",
+   "image": "sg36",
+   "place": "bus_interchange",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Are yellow tactile paving lines laid on the floor? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg37-01",
+   "image": "sg37",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the green double-decker bus on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg37-02",
+   "image": "sg37",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the covered terminal roof on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg37-03",
+   "image": "sg37",
+   "place": "bus_interchange",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which is closer to the camera: the green double-decker bus or the red-and-purple buses?",
+   "answer": "green double-decker bus",
+   "type": "choice",
+   "choices": [
+    "green double-decker bus",
+    "red-and-purple buses"
+   ]
+  },
+  {
+   "id": "sg37-04",
+   "image": "sg37",
+   "place": "bus_interchange",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the large grey building in the middle covered in sheeting? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg38-01",
+   "image": "sg38",
+   "place": "bus_interchange",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What does the sign say under the word BERTH?",
+   "answer": "Alighting Only",
+   "type": "text",
+   "accept": "alighting"
+  },
+  {
+   "id": "sg38-02",
+   "image": "sg38",
+   "place": "bus_interchange",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which berth code is on the sign?",
+   "answer": "B3",
+   "type": "text",
+   "accept": "\\bb3\\b"
+  },
+  {
+   "id": "sg38-03",
+   "image": "sg38",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the red rubbish bin on the left or on the right of the pillar?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg38-04",
+   "image": "sg38",
+   "place": "bus_interchange",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Are the parked buses on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg38-05",
+   "image": "sg38",
+   "place": "bus_interchange",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Which sign is closer to the camera: the B3 sign or the B2 sign in the distance?",
+   "answer": "B3 sign",
+   "type": "choice",
+   "choices": [
+    "B3 sign",
+    "B2 sign"
+   ]
+  },
+  {
+   "id": "sg38-06",
+   "image": "sg38",
+   "place": "bus_interchange",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Is a large tiled pillar standing right behind the B3 sign in the walkway? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg38-07",
+   "image": "sg38",
+   "place": "bus_interchange",
+   "category": "ordering",
+   "difficulty": "medium",
+   "question": "Walking forward along the walkway, which do you pass first: the red rubbish bin, or the people walking at the far right?",
+   "answer": "red rubbish bin",
+   "type": "choice",
+   "choices": [
+    "people at the far right",
+    "red rubbish bin"
+   ]
+  },
+  {
+   "id": "sg39-01",
+   "image": "sg39",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the person in the yellow-green safety vest on the left or on the right of the fare gates?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg39-02",
+   "image": "sg39",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the security officer in the black uniform on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg39-03",
+   "image": "sg39",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "The black hanging sign on the left has two arrows. Which directions do they show?",
+   "answer": "ahead and right",
+   "type": "choice",
+   "choices": [
+    "left and right",
+    "ahead and right",
+    "ahead and left"
+   ]
+  },
+  {
+   "id": "sg39-04",
+   "image": "sg39",
+   "place": "mrt_station",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the passenger service counter in front of or behind the fare gates?",
+   "answer": "behind",
+   "type": "choice",
+   "choices": [
+    "in front of",
+    "behind"
+   ]
+  },
+  {
+   "id": "sg39-05",
+   "image": "sg39",
+   "place": "mrt_station",
+   "category": "distance",
+   "difficulty": "medium",
+   "question": "Who is closer to the camera: the person in the yellow-green vest, or the security officer on the right?",
+   "answer": "person in the yellow-green vest",
+   "type": "choice",
+   "choices": [
+    "person in the yellow-green vest",
+    "security officer"
+   ]
+  },
+  {
+   "id": "sg39-06",
+   "image": "sg39",
+   "place": "mrt_station",
+   "category": "scene",
+   "difficulty": "medium",
+   "question": "Is the floor covered with carpet? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg40-01",
+   "image": "sg40",
+   "place": "mrt_station",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many fare gates show a red cross?",
+   "answer": 2,
+   "type": "count"
+  },
+  {
+   "id": "sg40-02",
+   "image": "sg40",
+   "place": "mrt_station",
+   "category": "counting",
+   "difficulty": "hard",
+   "question": "How many fare gates show a green light?",
+   "answer": 3,
+   "type": "count"
+  },
+  {
+   "id": "sg40-03",
+   "image": "sg40",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the wide gate with the wheelchair symbol on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg40-04",
+   "image": "sg40",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What word is on the red sign at the upper left?",
+   "answer": "Security",
+   "type": "text",
+   "accept": "security"
+  },
+  {
+   "id": "sg40-05",
+   "image": "sg40",
+   "place": "mrt_station",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "What colour is the wall behind the gates: orange, white, or blue?",
+   "answer": "orange",
+   "type": "choice",
+   "choices": [
+    "white",
+    "blue",
+    "orange"
+   ]
+  },
+  {
+   "id": "sg40-06",
+   "image": "sg40",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Are the yellow tactile markings on the floor at the bottom left or at the bottom right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg40-07",
+   "image": "sg40",
+   "place": "mrt_station",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Are the fare gates between the camera and the officer standing at the wall? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg41-01",
+   "image": "sg41",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which two line names are on the white floor sign on the left?",
+   "answer": "TEL and NSL",
+   "type": "text",
+   "accept": "tel.*nsl|nsl.*tel"
+  },
+  {
+   "id": "sg41-02",
+   "image": "sg41",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "The white floor sign has two arrows. Which directions do they point?",
+   "answer": "left and ahead",
+   "type": "choice",
+   "choices": [
+    "left and right",
+    "left and ahead",
+    "right and ahead"
+   ]
+  },
+  {
+   "id": "sg41-03",
+   "image": "sg41",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the green EXIT sign on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg41-04",
+   "image": "sg41",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the strip of tactile paving on the floor at the bottom left or at the bottom right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg41-05",
+   "image": "sg41",
+   "place": "mrt_station",
+   "category": "counting",
+   "difficulty": "hard",
+   "question": "How many large round pillars are visible?",
+   "answer": 4,
+   "type": "count"
+  },
+  {
+   "id": "sg42-01",
+   "image": "sg42",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What station name is on the big black hanging sign?",
+   "answer": "Bayshore",
+   "type": "text",
+   "accept": "bayshore"
+  },
+  {
+   "id": "sg42-02",
+   "image": "sg42",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What is the station code on that sign?",
+   "answer": "TE29",
+   "type": "text",
+   "accept": "te\\s?-?29"
+  },
+  {
+   "id": "sg42-03",
+   "image": "sg42",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What station name is on the smaller black sign on the right?",
+   "answer": "Woodlands North",
+   "type": "text",
+   "accept": "woodlands"
+  },
+  {
+   "id": "sg42-04",
+   "image": "sg42",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the smaller sign on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg42-05",
+   "image": "sg42",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Are the route maps on the wall on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg42-06",
+   "image": "sg42",
+   "place": "mrt_station",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Do the escalators in the middle lead up or down from this floor?",
+   "answer": "down",
+   "type": "choice",
+   "choices": [
+    "down",
+    "up"
+   ]
+  },
+  {
+   "id": "sg43-01",
+   "image": "sg43",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What is the first destination shown for Platform A on the green display?",
+   "answer": "Jurong East",
+   "type": "text",
+   "accept": "jurong"
+  },
+  {
+   "id": "sg43-02",
+   "image": "sg43",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What kind of works does the blue notice board mention?",
+   "answer": "ceiling replacement and systems renewal",
+   "type": "text",
+   "accept": "ceiling|renewal"
+  },
+  {
+   "id": "sg43-03",
+   "image": "sg43",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the train information display on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg43-04",
+   "image": "sg43",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the Christmas tree to the left or to the right of the blue notice board?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg43-05",
+   "image": "sg43",
+   "place": "mrt_station",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "What festive object stands next to the passenger service centre?",
+   "answer": "Christmas tree",
+   "type": "choice",
+   "choices": [
+    "statue",
+    "Christmas tree",
+    "plant pot"
+   ]
+  },
+  {
+   "id": "sg43-06",
+   "image": "sg43",
+   "place": "mrt_station",
+   "category": "obstacle",
+   "difficulty": "medium",
+   "question": "Are security cameras mounted on the ceiling? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg44-01",
+   "image": "sg44",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What words are written on the advertisements on the fare gates?",
+   "answer": "Enter a New Kingdom",
+   "type": "text",
+   "accept": "new\\s*kingdom"
+  },
+  {
+   "id": "sg44-02",
+   "image": "sg44",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "hard",
+   "question": "What is the first destination for Platform A on the display?",
+   "answer": "Jurong East",
+   "type": "text",
+   "accept": "jurong"
+  },
+  {
+   "id": "sg44-03",
+   "image": "sg44",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the woman in the black top in the right foreground facing toward the left or toward the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg44-04",
+   "image": "sg44",
+   "place": "mrt_station",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the train display hanging from the ceiling above the fare gates? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg44-05",
+   "image": "sg44",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the yellow direction sign on the left or on the right of the picture?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg44-06",
+   "image": "sg44",
+   "place": "mrt_station",
+   "category": "scene",
+   "difficulty": "medium",
+   "question": "Are the fare gates free of advertisements? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg45-01",
+   "image": "sg45",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "Where does the large black sign say the exit leads to?",
+   "answer": "Gardens by the Bay",
+   "type": "text",
+   "accept": "gardens"
+  },
+  {
+   "id": "sg45-02",
+   "image": "sg45",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which exit letter is on the large black sign: A, B, or C?",
+   "answer": "A",
+   "type": "choice",
+   "choices": [
+    "C",
+    "B",
+    "A"
+   ]
+  },
+  {
+   "id": "sg45-03",
+   "image": "sg45",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which way does the big white arrow on that sign point: ahead, left, or right?",
+   "answer": "ahead",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left",
+    "ahead"
+   ]
+  },
+  {
+   "id": "sg45-04",
+   "image": "sg45",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Are the escalators on the left or on the right of the sign?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg45-05",
+   "image": "sg45",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the large video screen on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg46-01",
+   "image": "sg46",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What two words are on the black hanging sign on the left?",
+   "answer": "Lift and Tickets",
+   "type": "text",
+   "accept": "lift.*ticket|ticket.*lift"
+  },
+  {
+   "id": "sg46-02",
+   "image": "sg46",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "Which way do the arrows on that sign point: left, right, or ahead?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "ahead",
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg46-03",
+   "image": "sg46",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the staircase to the left or to the right of the escalators?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg46-04",
+   "image": "sg46",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the orange vending kiosk on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "right",
+    "left"
+   ]
+  },
+  {
+   "id": "sg46-05",
+   "image": "sg46",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What word is on the small blue sign on the pole?",
+   "answer": "EXIT",
+   "type": "text",
+   "accept": "exit"
+  },
+  {
+   "id": "sg46-06",
+   "image": "sg46",
+   "place": "mrt_station",
+   "category": "scene",
+   "difficulty": "easy",
+   "question": "Is there a person on the escalator? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg47-01",
+   "image": "sg47",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "easy",
+   "question": "What word is on the green sign in the middle?",
+   "answer": "EXIT",
+   "type": "text",
+   "accept": "exit"
+  },
+  {
+   "id": "sg47-02",
+   "image": "sg47",
+   "place": "mrt_station",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many escalators run beside the staircase?",
+   "answer": 2,
+   "type": "count"
+  },
+  {
+   "id": "sg47-03",
+   "image": "sg47",
+   "place": "mrt_station",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the staircase between the two escalators? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "no",
+    "yes"
+   ]
+  },
+  {
+   "id": "sg47-04",
+   "image": "sg47",
+   "place": "mrt_station",
+   "category": "counting",
+   "difficulty": "medium",
+   "question": "How many people are on the escalators?",
+   "answer": 1,
+   "type": "count"
+  },
+  {
+   "id": "sg47-05",
+   "image": "sg47",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "medium",
+   "question": "Is the person on the left escalator or on the right escalator?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg47-06",
+   "image": "sg47",
+   "place": "mrt_station",
+   "category": "scene",
+   "difficulty": "medium",
+   "question": "Is anyone standing at the bottom of the stairs? Answer yes or no.",
+   "answer": "no",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  },
+  {
+   "id": "sg48-01",
+   "image": "sg48",
+   "place": "mrt_station",
+   "category": "sign_reading",
+   "difficulty": "medium",
+   "question": "What does the purple screen say about the next train?",
+   "answer": "NE17 Punggol",
+   "type": "text",
+   "accept": "punggol|ne17"
+  },
+  {
+   "id": "sg48-02",
+   "image": "sg48",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Is the purple train information screen on the left or on the right?",
+   "answer": "right",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg48-03",
+   "image": "sg48",
+   "place": "mrt_station",
+   "category": "direction",
+   "difficulty": "easy",
+   "question": "Are the platform doors on the left or on the right?",
+   "answer": "left",
+   "type": "choice",
+   "choices": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "id": "sg48-04",
+   "image": "sg48",
+   "place": "mrt_station",
+   "category": "hierarchy",
+   "difficulty": "medium",
+   "question": "Is the train information screen hanging above the escalator? Answer yes or no.",
+   "answer": "yes",
+   "type": "choice",
+   "choices": [
+    "yes",
+    "no"
+   ]
+  }
+ ]
+}
