@@ -132,3 +132,60 @@ Tests: `tests/test_engine_config.py`.
    - a spoken claim of an action that was not called. (Hard to detect in general, so first count how often it
      happens on the box.)
 3. A LoRA on the Windows PC for nav-mode chit-chat and `second_opinion`, if the box run looks like this one.
+
+## 2026-12-06: tool renamed, prompt with examples, tool_bias 3.5, brain safety nets
+
+The box's model (LFM3-Omni-2B Q4_0) on cloud CPU through `--engine-rule` (llama.cpp b12679), typed, no view.
+Tuned on the main set (56 cases) only; the held-out set (40 cases, `--holdout`) judged once at the end.
+
+What changed:
+
+- **`second_opinion` is now `read_text_or_identify`.** The model decided to call a tool on reading tasks (gap +3 to
+  +11) but then wrote a nearby name (`camera`, `search_memory`, `services_at_stop`). A clearer description changed
+  nothing; a name that says what the tool is for did: reading cases 0/5 -> 5/5 with the prompt below. Gateway, app
+  and the takeover code are untouched (only the name the LM sees and the brain dispatches on).
+- **System prompt** (`prompt.SYSTEM`): the old prompt + rules (small talk needs no tool, reading goes to
+  `read_text_or_identify`, camera=off means say you cannot see) + five worked examples.
+- **`tool_bias` 3.5** (`prompt.TOOL_BIAS`, now set by `prompt.engine_config`): calls `nav_status`/`camera` where the
+  model otherwise answered from the state line. The extra stray calls it causes are caught by the guards below.
+- **Brain safety nets** (`brain/guards.py`, run on both typed and spoken turns; they read only the LM's call and
+  words, since the brain never sees a spoken question's text):
+  - a call that would change nothing (`start_navigation` mid-trip, `camera` to its current state, `set_mode` to the
+    current mode) is not run; the LM gets a no-op result saying what is true and what to call instead, and answers
+    or calls again. "Stop navigating." -> `start_navigation` -> no-op -> `stop_navigation`.
+  - camera off and the answer describes a view: Cortex adds "Sorry, my camera is off, so I can't see...".
+  - the answer claims an action it did not call: a camera claim is made true (the brain runs the camera tool);
+    any other claim gets "Sorry, I didn't actually do that. Please ask me again."
+- The eval now reports **guarded** next to typed: the same answers after the brain's nets (`with_guards`, which
+  replays the no-op result to the model the way lm.cpp `tool_result` would).
+
+| Set | Prompt / bias | Tool | Args | Chit-chat calls | Reading cases |
+|:---|:---|---:|---:|---:|---:|
+| main (56) | committed before (bias 0) | 79 % | 79 % | 3 | 0/5 |
+| main (56) | new, typed only | 88 % | 86 % | 1 | 5/5 |
+| main (56) | **new + guards** | **91 %** | **91 %** | **1** | **5/5** |
+| held-out (40) | committed before (bias 0) | 70 % | | | |
+| held-out (40) | new, typed only | 80 % | 88 % | 5 | 5/6 |
+| held-out (40) | **new + guards** | **85 %** | **88 %** | **3** | **5/6** |
+
+Gate (>= 90 % tool, >= 85 % args, 0 chit-chat calls): main passes tool and args but has 1 stray call; **held-out
+FAILS** (85 %). The main set is tuned on, so the held-out number is the honest one.
+
+Held-out misses with the guards on:
+- "What's the capital of Japan?" -> `read_text_or_identify` (harmless: Gemini answers it, but it is a cloud call).
+- "Got it, keep going." and "Anything blocking my way?" (camera off), mid-trip -> `start_navigation`/`camera`,
+  no-op, then `nav_status` (speaks the trip status: wrong, not harmful).
+- "Never mind, don't go there already." -> `set_mode INDOOR_NAV` (bias-induced; the trip keeps going).
+- "I'm going into the shopping centre now." -> no call (gap -7.6).
+- "Is this the 858 coming? I can hear a bus." -> `bus_arrivals 858` (defensible).
+
+Main misses: `plan_trip` by a bare place id (searches it instead), "Which buses go from this stop?" ->
+`nearby_bus_stops`, "I'm inside the mall now." (no call), "What's my next turn?" (answers correctly from the state
+line after a no-op), "Is the road clear ahead?" with camera off -> `gps_accuracy`.
+
+Run-to-run noise: the same configuration repeated gave +-1 case (llama-server prompt cache), so 1-2 point moves
+are not signal.
+
+What is left for 90 % on unseen questions: prompt wording on this 2B model has reached its limit. Next lever is a
+small LoRA on the box's model for mode-aware small talk and `set_mode INDOOR_NAV`, or constraining the call's
+function name in lm.cpp to the tools that make sense in the current state (needs a box or the PC sim to test).

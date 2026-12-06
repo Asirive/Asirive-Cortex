@@ -317,7 +317,7 @@ def test_live_bus_arrivals_through_the_gateway(gateway):
 
 
 def test_gemini_takeover_through_the_gateway(gateway):
-    """The LM's second_opinion call -> box -> gateway (mTLS, server key) -> Gemini -> spoken answer."""
+    """The LM's read_text_or_identify call -> box -> gateway (mTLS, server key) -> Gemini -> spoken answer."""
     from cortex_core.brain import tools as T
     from cortex_core.brain.brain import Brain
     from cortex_core.brain.takeover import NOT_SURE, NOT_SURE_OFFLINE, Takeover
@@ -338,7 +338,7 @@ def test_gemini_takeover_through_the_gateway(gateway):
     data, rest = Takeover(ask).run("two sentences", True, say=heard.append)
     assert rest == "It is stopping." and data["answer"] == "It is bus 858. It is stopping."
 
-    eng = FakeEngine(lambda k, t, s: [{"type": "tool_call", "text": call("second_opinion", question="which bus is this")},
+    eng = FakeEngine(lambda k, t, s: [{"type": "tool_call", "text": call("read_text_or_identify", question="which bus is this")},
                                       {"type": "done", "tool": True}] if k == "ask" else None)
     Brain(eng, None, T.load(), takeover=Takeover(ask, clip=lambda since: [jpeg, jpeg])).ask("which bus is this")
     assert eng.log[1][2] == "With 2 frames: which bus is this."

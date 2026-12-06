@@ -14,10 +14,11 @@ class Opened(Exception):
 
 def test_engine_config_adds_the_brains_prompt_and_tools():
     reg = tools.load()
-    base = {"model": "m.gguf", "system_prompt": "an old bench prompt", "tool_bias": 0.5}
+    base = {"model": "m.gguf", "system_prompt": "an old bench prompt", "tool_bias": 0.5, "voice": "female"}
     cfg = prompt.engine_config(base, reg)
     assert cfg["system_prompt"] == prompt.SYSTEM and cfg["tools"] == reg.lfm_tools()
-    assert cfg["model"] == "m.gguf" and cfg["tool_bias"] == 0.5  # the rest of the box's config is kept
+    assert cfg["tool_bias"] == prompt.TOOL_BIAS  # tuned with SYSTEM: the bench file's value would undo the tuning
+    assert cfg["model"] == "m.gguf" and cfg["voice"] == "female"  # the rest of the box's config is kept
     assert base["system_prompt"] == "an old bench prompt"  # not changed in place
 
 

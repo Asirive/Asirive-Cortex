@@ -297,7 +297,7 @@ The cloud is a **second opinion, not a crutch**. It is used only when *both* are
 flowchart LR
   Q["question"] --> LM{"local model<br/>sure?"}
   LM -- yes --> A["answers itself<br/>offline"]
-  LM -- "no: silent<br/>second_opinion call" --> NET{"gateway<br/>reachable in 3 s?"}
+  LM -- "no: silent<br/>read_text_or_identify call" --> NET{"gateway<br/>reachable in 3 s?"}
   NET -- no --> NS["'I'm not sure, and I can't<br/>check online right now.'"]
   NET -- yes --> CAM{"camera on?"}
   CAM -- yes --> J["question + video<br/>last 4 s, 1 frame/s"]
@@ -325,7 +325,7 @@ One registry, [`contracts/tools/tools.json`](contracts/tools/tools.json), shared
  plan_trip              services_at_stop        camera
  start_navigation       bus_arrivals            gps_accuracy
  stop_navigation                                search_memory   ← "where did I leave my keys?"
- nav_status                                     second_opinion  ← only when unsure
+ nav_status                                     read_text_or_identify  ← reading, or when unsure
 ```
 
 Each tool declares the modes it is allowed in and whether its result is spoken by a **template** (fixed sentence, instant) or by the **model** (phrased for you).

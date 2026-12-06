@@ -50,7 +50,7 @@ def gateway_arrivals(identity_dir: str | None):
 
 
 def gateway_takeover(identity_dir: str | None, cam=None):
-    """The Gemini takeover through the gateway when this box is claimed (else: second_opinion says not sure)."""
+    """The Gemini takeover through the gateway when this box is claimed (else: read_text_or_identify says not sure)."""
     from cortex_core.brain.takeover import Takeover
     from cortex_core.engine import capture
     from cortex_core.link import provision

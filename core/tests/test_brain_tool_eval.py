@@ -109,9 +109,9 @@ def test_every_case_is_asked_in_a_mode_where_its_tool_is_allowed():
             assert reg[c["expect"]].allowed_in(mode), c
 
 
-def test_cases_cover_second_opinion_and_chitchat_while_navigating():
+def test_cases_cover_read_text_or_identify_and_chitchat_while_navigating():
     cases = E.load_cases()
-    assert sum(c["expect"] == "second_opinion" for c in cases) >= 4
+    assert sum(c["expect"] == "read_text_or_identify" for c in cases) >= 4
     assert any(c["expect"] is None and c.get("mode", "IDLE") != "IDLE" for c in cases)
 
 

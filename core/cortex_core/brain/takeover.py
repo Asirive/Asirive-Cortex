@@ -1,6 +1,6 @@
 """Gemini takeover (spec 6.5): only when the local LM is not sure AND the box can reach the gateway.
 
-"Not sure" is the LM's own call: it calls the silent tool second_opinion(question) instead of guessing (tool calls
+"Not sure" is the LM's own call: it calls the silent tool read_text_or_identify(question) instead of guessing (tool calls
 are never spoken, so nothing wrong is said first). The brain then sends a short clip of the last few seconds (one
 frame a second, oldest first, only when the camera is on; video, so Gemini can judge motion and layout) and the
 question to Gemini Live through the gateway, and speaks Gemini's answer in Cortex's voice as is (it is recorded in

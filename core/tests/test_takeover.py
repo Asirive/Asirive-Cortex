@@ -1,4 +1,4 @@
-"""Gemini takeover: the LM's silent second_opinion call -> a short clip of recent frames (1 a second, oldest first)
+"""Gemini takeover: the LM's silent read_text_or_identify call -> a short clip of recent frames (1 a second, oldest first)
 and its question to Gemini Live (through the gateway) -> Gemini's answer spoken as is. Offline or refused: "not
 sure". Camera off: no frame is sent."""
 import json
@@ -29,8 +29,8 @@ class Gem:
         return self.answer
 
 
-def test_registry_second_opinion_is_silent_and_spoken_by_template():
-    t = T.load().get("second_opinion")
+def test_registry_read_text_or_identify_is_silent_and_spoken_by_template():
+    t = T.load().get("read_text_or_identify")
     assert t.spoken_by == "template" and t.allowed_in("IDLE") and t.allowed_in("TRANSIT")
     assert "not sure" in t.description
 
@@ -90,7 +90,7 @@ def test_empty_question_is_not_sent():
 def test_brain_speaks_gemini_answer_through_the_engine():
     def script(kind, text, say):
         if kind == "ask":
-            return [{"type": "tool_call", "text": call("second_opinion", question="which bus is this")},
+            return [{"type": "tool_call", "text": call("read_text_or_identify", question="which bus is this")},
                     {"type": "done", "tool": True}]
     eng = FakeEngine(script)
     g = Gem()
@@ -107,7 +107,7 @@ def test_brain_camera_off_and_no_takeover():
         if kind == "ask" and text.startswith("cam"):
             return [{"type": "tool_call", "text": call("camera", on="false")}, {"type": "done", "tool": True}]
         if kind == "ask":
-            return [{"type": "tool_call", "text": call("second_opinion", question="what is in front of me")},
+            return [{"type": "tool_call", "text": call("read_text_or_identify", question="what is in front of me")},
                     {"type": "done", "tool": True}]
     g = Gem()
     eng = FakeEngine(script)
@@ -132,7 +132,7 @@ def test_clip_only_has_frames_from_after_the_camera_came_back_on():
         if kind == "ask" and text.startswith("cam"):
             return [{"type": "tool_call", "text": call("camera", on=text.endswith("on"))}, {"type": "done", "tool": True}]
         if kind == "ask":
-            return [{"type": "tool_call", "text": call("second_opinion", question="q")}, {"type": "done", "tool": True}]
+            return [{"type": "tool_call", "text": call("read_text_or_identify", question="q")}, {"type": "done", "tool": True}]
     b = Brain(FakeEngine(script), None, T.load(), takeover=Takeover(g, clip=clip))
     b.ask("q")
     assert seen == [0.0]  # on since start: any recent frame
@@ -147,7 +147,7 @@ def test_slow_gemini_says_checking_first():
     def slow(q, j, say=None):
         time.sleep(0.3)
         return "A door on your left."
-    eng = FakeEngine(lambda k, t, s: [{"type": "tool_call", "text": call("second_opinion", question="q")},
+    eng = FakeEngine(lambda k, t, s: [{"type": "tool_call", "text": call("read_text_or_identify", question="q")},
                                       {"type": "done", "tool": True}] if k == "ask" else None)
     Brain(eng, None, T.load(), checking_s=0.05, takeover=Takeover(slow)).ask("q")
     assert ("say", "Checking.", None) in eng.log and eng.log[-1][2] == "A door on your left."
@@ -200,7 +200,7 @@ def test_brain_speaks_early_sentences_before_gemini_finishes_and_nothing_twice()
         if kind == "say":
             spoken.append((time.monotonic(), text))
         if kind == "ask":
-            return [{"type": "tool_call", "text": call("second_opinion", question="which bus")},
+            return [{"type": "tool_call", "text": call("read_text_or_identify", question="which bus")},
                     {"type": "done", "tool": True}]
     eng = FakeEngine(script)
     g = Streaming(["It is bus 858.", "It is at the stop."], "It is bus 858. It is at the stop. Step forward.")

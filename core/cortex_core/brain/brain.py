@@ -17,7 +17,7 @@ so the LM can try again; a second one ends the turn with "Sorry, I couldn't do t
 Cues (nav events) wait for the running turn to end, except urgent ones (get off now, off route), which cut it.
 Memory scans (cortex_core.memory) run only while idle, hold the turn lock, and are cut (engine.cancel) the moment the
 user types or starts talking; a cut scan stores nothing. Cues wait for a scan like for a turn.
-Gemini takeover (brain.takeover): the LM's silent second_opinion call sends the fresh frame (camera on only) and the
+Gemini takeover (brain.takeover): the LM's silent read_text_or_identify call sends the fresh frame (camera on only) and the
 question to Gemini through the gateway; sentences Gemini has finished are spoken as they stream in, the rest is the
 template. Offline: "I'm not sure".
 """
@@ -31,6 +31,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Callable, Iterable
 
+from cortex_core.brain import guards as G
 from cortex_core.brain import prompt
 from cortex_core.brain import tools as T
 from cortex_core.brain.modes import ModeMachine
@@ -39,7 +40,7 @@ CHECKING_S = 0.7
 MAX_CHAIN = 4
 SORRY = "Sorry, I couldn't do that."
 URGENT = {"alight_now", "off_route"}
-BRAIN_TOOLS = {"set_mode", "camera", "search_memory", "second_opinion"}
+BRAIN_TOOLS = {"set_mode", "camera", "search_memory", "read_text_or_identify"}
 TALK_STALE_S = 30.0  # a speech_start whose answer never came stops counting as "talking" after this
 
 
@@ -68,7 +69,7 @@ class Brain:
                  on_event: Callable[[str, dict], None] | None = None, checking_s: float = CHECKING_S,
                  memory=None, takeover=None):
         self.eng = engine
-        self.takeover = takeover  # brain.takeover.Takeover (None: no gateway, second_opinion says "not sure")
+        self.takeover = takeover  # brain.takeover.Takeover (None: no gateway, read_text_or_identify says "not sure")
         self.nav = nav
         self.memory = memory
         self._scanning = threading.Event()
@@ -126,6 +127,7 @@ class Brain:
         try:
             t = Turn()
             self._drive(self.eng.ask(text, max_tokens), t)
+            self._check_words(t)
             self.last_turn = t
         finally:
             self.turn_lock.release()
@@ -155,14 +157,15 @@ class Brain:
             t.done = ev
             self._talking_since = None
             call, self._voice_call = self._voice_call, None
-            if call is not None:
-                self._take_turn()
-                try:
+            self._take_turn()
+            try:
+                if call is not None:
                     malformed = [0]
                     nxt = self._handle_call(call, t, malformed)
                     self._drive(nxt, t, depth=1, malformed=malformed)
-                finally:
-                    self.turn_lock.release()
+                self._check_words(t)
+            finally:
+                self.turn_lock.release()
             self.last_turn = t
             self._flush_cues()
             return t
@@ -226,7 +229,8 @@ class Brain:
             t.calls.append(run)
             self.on_event("tool_run", run.__dict__)
             return self.eng.tool_result(json.dumps(res), None)
-        run = self._run_tool(call)
+        noop = G.redundant(call, self.mode, self.nav is not None and self.nav.navigating, self.camera_on)
+        run = ToolRun(call.name, call.args, noop, _noop_say(call.name, noop), 0.0) if noop else self._run_tool(call)
         t.calls.append(run)
         self.on_event("tool_run", run.__dict__)
         self._follow_trip()
@@ -238,6 +242,30 @@ class Brain:
         if say is not None:
             t.said = say
         return self.eng.tool_result(json.dumps(run.result, ensure_ascii=False, separators=(",", ":")), say)
+
+    def _check_words(self, t: Turn) -> None:
+        """Safety nets on what the LM said (brain.guards), run with the turn lock held after the turn ends. Only a
+        turn the LM answered in words with no tool run is checked: a call's result is real."""
+        if t.calls or not t.text.strip() or t.done.get("cancelled") or t.done.get("error"):
+            return
+        if not self.camera_on and G.claims_sight(t.text):
+            t.said = G.CAMERA_OFF_FIX
+            self.on_event("guard", {"kind": "sight", "text": t.text})
+            self._say(G.CAMERA_OFF_FIX)
+            return
+        claimed, call = G.claimed_action(t.text)
+        if not claimed:
+            return
+        if call is not None and call.name == "camera":
+            if bool(call.args["on"]) == self.camera_on:
+                return  # true already: nothing claimed that isn't so
+            self.on_event("guard", {"kind": "claim_done", "text": t.text, "tool": call.name, "args": call.args})
+            res, _ = self._exec(call)
+            t.calls.append(ToolRun(call.name, call.args, res, None, 0.0))
+            return  # the LM already said it; now it is true
+        self.on_event("guard", {"kind": "claim_undone", "text": t.text})
+        t.said = G.NOT_DONE
+        self._say(G.NOT_DONE)
 
     def _run_tool(self, call: T.Call) -> ToolRun:
         box: dict = {}
@@ -282,7 +310,7 @@ class Brain:
             if self.memory is None:
                 return {"error": "memory is not running"}, None
             return self.memory.search(str(call.args["item"]))
-        if call.name == "second_opinion":
+        if call.name == "read_text_or_identify":
             from cortex_core.brain.takeover import Takeover
             return (self.takeover or Takeover(None)).run(str(call.args["question"]), self.camera_on, self.camera_since,
                                                          say=early)
@@ -383,3 +411,12 @@ class Brain:
         finally:
             self._scanning.clear()
         self._flush_cues()
+
+
+def _noop_say(name: str, noop: dict) -> str:
+    """The template for a no-op call when the LM already answered (or repeats it): what is true now."""
+    if name == "start_navigation":
+        return "We're already on the way."
+    if name == "camera":
+        return "The camera is already on." if noop.get("camera") else "The camera is already off."
+    return "Okay."

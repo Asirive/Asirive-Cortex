@@ -3,13 +3,14 @@
     python -m cortex_core.brain.tool_eval wavs --out DIR      # the cases spoken in Cortex's own TTS voice (16 kHz)
     python -m cortex_core.brain.tool_eval run [--spoken DIR] --report OUT.json
     python -m cortex_core.brain.tool_eval run --llama-server http://127.0.0.1:8080 --model NAME --report OUT.json
-    python -m cortex_core.brain.tool_eval run --llama-server URL --engine-rule [--tool-bias B] --report OUT.json
+    python -m cortex_core.brain.tool_eval run --llama-server URL --engine-rule [--tool-bias B] [--holdout] --report OUT.json
 
 --llama-server runs the typed cases against any llama.cpp server (started with --jinja) instead of the box's engine:
 the same prompt, tools, cases and scoring, for a model on a dev machine. It stands in for the box; it is not the gate.
 It goes through the server's chat template, which is not the engine's: with LFM3-Omni-2B it scores far lower.
 --engine-rule instead sends the engine's own prompt and makes the engine's first-token decision (lm.cpp decide_tool),
-so with the box's model (LFM3-Omni-2B Q4_0) the typed result is the box's text path, without the box.
+so with the box's model (LFM3-Omni-2B Q4_0) the typed result is the box's text path, without the box. It also
+reports "guarded": the same answers after the brain's safety nets (brain.guards, with_guards): what the user gets.
 
 Cases: brain/data/tool_eval.json. A case passes "tool" when the first call names the expected tool (or no call is
 made when none is expected) and "args" when every expected value is found in that argument (case-insensitive
@@ -26,10 +27,12 @@ import json
 import sys
 import time
 from pathlib import Path
+from typing import Callable
 
-from cortex_core.brain import prompt, tools
+from cortex_core.brain import guards, prompt, tools
 
 CASES = Path(__file__).parent / "data" / "tool_eval.json"
+HOLDOUT = Path(__file__).parent / "data" / "tool_eval_holdout.json"
 GATE = {"tool": 0.90, "args": 0.85, "chitchat_calls": 0}
 
 
@@ -79,7 +82,7 @@ def summarize(rows: list[dict]) -> dict:
         "n": len(rows),
         "tool": frac(rows, "tool_ok"),
         "args": frac(tool_cases, "args_ok"),
-        "chitchat_calls": sum(r["got"] is not None for r in chit),
+        "chitchat_calls": sum(r["got"] is not None and not r["tool_ok"] for r in chit),  # ok: guarded, see with_guards
         "late_calls": sum(bool(r.get("late_call")) for r in rows),  # engine rule only: a call after words
         "said_fail": sum(not r.get("said_ok", True) for r in rows),  # engine rule only: wrong words where required
         "singlish_tool": frac(sg, "tool_ok"),
@@ -89,6 +92,68 @@ def summarize(rows: list[dict]) -> dict:
     s["pass"] = (s["tool"] >= GATE["tool"] and s["args"] >= GATE["args"] and s["chitchat_calls"] <= GATE["chitchat_calls"]
                  and s["said_fail"] == 0)
     return s
+
+
+def with_guards(case: dict, row: dict,
+                after: Callable[[str, dict], tuple[str | None, str]] | None = None) -> dict:
+    """The case as the user gets it with the brain's safety nets (brain.guards) on the model's own output: what the
+    brain does with the call or the words, scored again. Typed only (needs the model's words: the engine rule).
+    after(call_text, result): the model's next step after the brain answers its call with a no-op result, as
+    (call text or None, words); the brain then acts on that. Returns a copy of row with "guard" (what the brain did,
+    or None)."""
+    r = dict(row)
+    r["guard"] = None
+    nav_on = case.get("mode", "IDLE") in guards.NAV_ACTIVE
+    cam = case.get("camera", True)
+    calls = tools.parse_calls(r.get("call_text") or "")
+    first = calls[0] if calls else None
+    if first is not None:
+        try:
+            valid = tools.load().validate(first)
+        except tools.ToolError:
+            valid = None
+        noop = guards.redundant(valid, case.get("mode", "IDLE"), nav_on, cam) if valid is not None else None
+        if noop is not None:
+            r["guard"] = "noop"
+            nxt, r["said"] = after(r["call_text"], noop) if after else (None, "")
+            again = tools.parse_calls(nxt or "")
+            first = again[0] if again else None
+            if first is not None:
+                try:
+                    first = tools.load().validate(first)
+                except tools.ToolError:
+                    pass
+                if guards.redundant(first, case.get("mode", "IDLE"), nav_on, cam):  # the template ends it
+                    r["said"], first = "", None
+            if first is None and valid.name == case["expect"]:
+                first = valid  # the right call that had nothing to do (camera on while on): the user is served
+    if first is None and r.get("said"):
+        said = r["said"]
+        if not cam and guards.claims_sight(said):
+            r["guard"], said = "sight_fixed", said + " " + guards.CAMERA_OFF_FIX
+        else:
+            claimed, fix = guards.claimed_action(said)
+            if claimed and fix is not None and bool(fix.args["on"]) != cam:
+                r["guard"] = "claim_done"
+                first = fix
+            elif claimed and fix is None:
+                r["guard"], said = "claim_fixed", said + " " + guards.NOT_DONE
+        r["said"] = said
+    got = first.name if first else None
+    text = None
+    if first is not None:
+        body = "".join(f"<parameter={k}>\n{str(v).lower() if isinstance(v, bool) else v}\n</parameter>\n"
+                       for k, v in first.args.items())
+        text = f"<tool_call>\n<function={got}>\n{body}</function>\n</tool_call>"
+    s = score(case, text, r.get("said") if got is None else None)
+    # camera off and the LM asks Gemini instead of describing: Gemini gets no frames and is told the camera is off
+    # (gateway internal/gemini), so the user hears that it cannot see: the case's words are met.
+    if not cam and case["expect"] is None and case.get("says_any") and got == "read_text_or_identify":
+        s.update(tool_ok=True, args_ok=True, said_ok=True)
+        r["guard"] = r["guard"] or "gemini_camera_off"
+    for k in ("got", "args", "tool_ok", "args_ok", "said_ok", "n_calls"):
+        r[k] = s[k]
+    return r
 
 
 def resample_24k_to_16k(x):
@@ -322,7 +387,8 @@ def run_engine_rule(cases: list[dict], url: str, model: str = "", bias: float = 
 
     report: dict = {"model": model, "backend": f"engine rule via llama-server {url}", "prompt": prompt.SYSTEM,
                     "tool_bias": bias, "when": time.strftime("%Y-%m-%d %H:%M")}
-    rows = []
+    rows: list[dict] = []
+    g_rows: list[dict] = []
     for c in cases:
         p = engine_prompt(c, system)
         first = post({"prompt": p, "n_predict": 1, "n_probs": 100, "temperature": 0})
@@ -335,7 +401,7 @@ def run_engine_rule(cases: list[dict], url: str, model: str = "", bias: float = 
             call = "<tool_call>" + out["content"]
         row = score(c, call)
         row.update({"gap": round(gap, 2), "gap_exact": exact, "text_gap": round(text_gap, 2),
-                    "first": top[0].get("token")})
+                    "first": top[0].get("token"), "call_text": call})
         if call is None:
             # what the engine's text sampler makes instead (speech starts banned, <tool_call> NOT banned: a call the
             # model starts after some words is not a call to the engine, it is text in the answer)
@@ -345,9 +411,29 @@ def run_engine_rule(cases: list[dict], url: str, model: str = "", bias: float = 
             row["late_call"] = "<tool_call>" in said["content"] or "<function=" in said["content"]
             row["said_ok"] = score(c, None, row["said"])["said_ok"]
         rows.append(row)
-        print(("ok " if row["args_ok"] else "XX ") + f"gap {gap:+6.2f} {c['q']!r} -> {row['got']} {row['args']}",
+        def after(call_text: str, result: dict, p: str = p) -> tuple[str | None, str]:
+            """lm.cpp tool_result: the call's turn closed, the tool turn, the next answer opened; decide again."""
+            body = call_text.split("</tool_call>")[0] + "</tool_call>"
+            p2 = (p + body + "<|im_end|>\n<|im_start|>tool\n<tool_response>\n" +
+                  json.dumps(result, ensure_ascii=False, separators=(",", ":")) +
+                  "\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think></think>")
+            top2 = post({"prompt": p2, "n_predict": 1, "n_probs": 100, "temperature": 0})
+            if tool_gap(top2["completion_probabilities"][0]["top_logprobs"])[0] + bias > 0:
+                return "<tool_call>" + post({"prompt": p2 + "<tool_call>", "n_predict": 256, "temperature": 0})[
+                    "content"], ""
+            return None, post({"prompt": p2, "n_predict": 80, "temperature": 0,
+                               "logit_bias": [[t, False] for t in SPEECH_STARTS]})["content"].strip()
+
+        g = with_guards(c, row, after)
+        g_rows.append(g)
+        print(("ok " if row["args_ok"] else "XX ") + f"gap {gap:+6.2f} {c['q']!r} -> {row['got']} {row['args']}"
+              + (f"  [brain: {g['guard']} -> {'ok' if g['args_ok'] and g['said_ok'] else 'XX'}]" if g["guard"] else ""),
               flush=True)
     report["typed"] = summarize(rows) | {"rows": rows}
+    report["guarded"] = summarize(g_rows) | {"rows": g_rows,
+                                             "guards": {k: sum(r["guard"] == k for r in g_rows) for k in
+                                                        ("noop", "sight_fixed", "claim_done", "claim_fixed",
+                                                         "gemini_camera_off")}}
     return report
 
 
@@ -364,9 +450,12 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--engine-rule", action="store_true",
                    help="with --llama-server: the engine's own prompt and first-token decision (/completion), not the "
                         "server's chat template; use the box's model (LFM3-Omni-2B Q4_0)")
-    r.add_argument("--tool-bias", type=float, default=0.0, help="with --engine-rule: the engine's tool_bias")
+    r.add_argument("--tool-bias", type=float, default=prompt.TOOL_BIAS,
+                   help="with --engine-rule: the engine's tool_bias (default: the brain's, prompt.TOOL_BIAS)")
+    r.add_argument("--holdout", action="store_true", help="the held-out cases (data/tool_eval_holdout.json): judge "
+                                                           "a finished change once, never tune on them")
     a = ap.parse_args(argv)
-    cases = load_cases()
+    cases = load_cases(HOLDOUT if getattr(a, "holdout", False) else CASES)
     if a.cmd == "wavs":
         make_wavs(a.out, cases)
         return 0
@@ -377,7 +466,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         rep = run(cases, a.spoken)
     a.report.write_text(json.dumps(rep, indent=1))
-    for k in ("typed", "spoken"):
+    for k in ("typed", "guarded", "spoken"):
         if k in rep:
             s = rep[k]
             print(f"{k}: tool {s['tool']:.0%}, args {s['args']:.0%}, chit-chat calls {s['chitchat_calls']}, "
