@@ -28,6 +28,12 @@ from cortex_core.sim import sensors as S
 from cortex_core.sim.engine import SimEngine
 from cortex_core.sim.speaker import Speaker, make as make_speaker
 
+NO_MAP_SYSTEM = (
+    "You are Cortex, smart glasses that guide a blind person. What you are shown is the user's surroundings in front "
+    "of them, seen through their glasses: never call it an image, a photo or a picture, just say what is in front of "
+    "them, as 'in front of you'. Answer in one or two short spoken sentences, no lists or markdown."
+)
+
 log = logging.getLogger("cortex.sim")
 
 
@@ -147,7 +153,11 @@ class SimBox:
         reg = (T.load(c.tools) if c.tools else T.load()) if have_bundle else None
         if self.engine is None:
             base = json.loads(Path(c.engine_config).read_text()) if c.engine_config else {}
-            self.engine = SimEngine(prompt.engine_config(base, reg), c.server_url, self.speaker)
+            cfg = prompt.engine_config(base, reg)
+            if reg is None and not cfg.get("system_prompt"):
+                # no map, so no brain prompt: without any system prompt the model talks about "the image" at length
+                cfg["system_prompt"] = NO_MAP_SYSTEM
+            self.engine = SimEngine(cfg, c.server_url, self.speaker)
         self.glasses = S.SimGlasses(c.scene, on_button=lambda: self.press_button(),
                                     on_cue=lambda cue: self.speak("Safety degraded." if cue == "safety_degraded" else cue))
         if c.camera:
