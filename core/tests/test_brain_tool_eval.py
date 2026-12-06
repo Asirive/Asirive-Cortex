@@ -184,3 +184,44 @@ def test_engine_rule_decides_on_the_first_token_like_lm_cpp():
     assert first["prompt"].endswith("<|im_start|>user\n[mode=IDLE]\nWhen is bus 858 coming?<|im_end|>\n"
                                      "<|im_start|>assistant\n<think></think>")
     assert first["n_predict"] == 1 and first["temperature"] == 0
+
+
+def test_state_line_camera_off_only_when_off():
+    from cortex_core.brain import prompt
+    assert prompt.state_line("IDLE") == "mode=IDLE"
+    assert prompt.state_line("IDLE", "", camera=False) == "mode=IDLE; camera=off"
+    assert prompt.state_line("OUTDOOR_NAV", "nav: walking", camera=False) == "mode=OUTDOOR_NAV; camera=off; nav: walking"
+    assert E.user_text({"q": "Hi", "expect": None, "camera": False}) == "[mode=IDLE; camera=off]\nHi"
+
+
+def test_says_any_is_scored_on_the_answer_text():
+    case = {"q": "x", "expect": None, "says_any": ["camera is off", "can't see"]}
+    assert E.score(case, None, said="Sorry, I can't see right now.")["said_ok"] is True
+    assert E.score(case, None, said="You are in a bright park.")["said_ok"] is False
+    assert E.score({"q": "x", "expect": None}, None, said="anything")["said_ok"] is True  # no requirement
+    s = E.summarize([E.score(case, None, said="You are in a bright park."), E.score({"q": "y", "expect": None}, None, said="ok")])
+    assert s["said_fail"] == 1 and not s["pass"]
+
+
+def test_engine_rule_takes_a_system_prompt_to_try():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    seen = []
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            req = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            seen.append(req["prompt"])
+            body = {"completion_probabilities": [{"top_logprobs": [{"token": "Hi", "logprob": -0.1}]}], "content": "Hi"}
+            self.send_response(200); self.send_header("content-type", "application/json"); self.end_headers()
+            self.wfile.write(json.dumps(body).encode())
+
+        def log_message(self, *a): pass
+
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        E.run_engine_rule([{"q": "Hello", "expect": None}], f"http://127.0.0.1:{srv.server_port}", system="MY PROMPT")
+    finally:
+        srv.shutdown()
+    assert seen[0].startswith("<|im_start|>system\nMY PROMPT\n\n<tools>\n")

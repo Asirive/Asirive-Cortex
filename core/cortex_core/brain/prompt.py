@@ -9,10 +9,10 @@ SYSTEM = (
 )
 
 
-def state_line(mode: str, nav: str = "") -> str:
-    """The line put before every question (ce_set_state): what the LM must know right now."""
-    return f"mode={mode}" + (f"; {nav}" if nav else "")
-
+def state_line(mode: str, nav: str = "", camera: bool = True) -> str:
+    """The line put before every question (ce_set_state): what the LM must know right now. The camera appears only
+    when it is off: on is the normal case and costs no tokens, off means the LM cannot see and must not describe."""
+    return f"mode={mode}" + ("" if camera else "; camera=off") + (f"; {nav}" if nav else "")
 
 def engine_config(base: dict, reg=None) -> dict:
     """The engine config a brain host opens the engine with: the box's engine.json (model, cores, voice...) plus this

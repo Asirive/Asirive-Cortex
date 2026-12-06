@@ -97,7 +97,7 @@ class Brain:
         self._update_state()
 
     def _update_state(self) -> None:
-        line = prompt.state_line(self.mode, self.nav.state_line() if self.nav is not None else "")
+        line = prompt.state_line(self.mode, self.nav.state_line() if self.nav is not None else "", self.camera_on)
         if line != self._state:
             self._state = line
             self.eng.set_state(line)
@@ -291,6 +291,7 @@ class Brain:
                 self.camera_since = time.monotonic()
             self.camera_on = bool(call.args["on"])
             self.on_event("camera", {"on": self.camera_on})
+            self._update_state()
             return {"camera": self.camera_on}, "Camera on." if self.camera_on else "Camera off."
         if self.nav is None:
             return {"error": "navigation is not running"}, "Navigation isn't available right now."

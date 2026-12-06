@@ -39,7 +39,7 @@ def load_cases(path: Path = CASES) -> list[dict]:
 
 def state(case: dict) -> str:
     """The state line the brain would have set when the user asked (brain.Brain via prompt.state_line)."""
-    return prompt.state_line(case.get("mode", "IDLE"), case.get("nav", ""))
+    return prompt.state_line(case.get("mode", "IDLE"), case.get("nav", ""), case.get("camera", True))
 
 
 def user_text(case: dict) -> str:
@@ -47,7 +47,7 @@ def user_text(case: dict) -> str:
     return f"[{state(case)}]\n{case['q']}"
 
 
-def score(case: dict, call_text: str | None) -> dict:
+def score(case: dict, call_text: str | None, said: str | None = None) -> dict:
     """One case's verdict from the tool_call event's text (None: the model answered without a call)."""
     calls = tools.parse_calls(call_text) if call_text else []
     first = calls[0] if calls else None
@@ -60,8 +60,14 @@ def score(case: dict, call_text: str | None) -> dict:
             have = str(first.args.get(k, "")).strip().lower()
             if want.lower() not in have:
                 args_ok = False
+    # said_ok: a case may require what the model SAYS when it makes no call ("says_any": one of these words/phrases,
+    # case-insensitive), e.g. no view -> it must say it cannot see, not invent a scene. Judged only where the answer
+    # text is known (the engine rule); a case with no requirement always passes.
+    need = case.get("says_any")
+    said_ok = True if not need or said is None else any(w.lower() in said.lower() for w in need)
     return {"q": case["q"], "expect": expect, "got": got, "args": first.args if first else {},
-            "tool_ok": tool_ok, "args_ok": args_ok, "sg": bool(case.get("sg")), "n_calls": len(calls)}
+            "tool_ok": tool_ok, "args_ok": args_ok, "sg": bool(case.get("sg")), "n_calls": len(calls),
+            "said_ok": said_ok}
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -75,11 +81,13 @@ def summarize(rows: list[dict]) -> dict:
         "args": frac(tool_cases, "args_ok"),
         "chitchat_calls": sum(r["got"] is not None for r in chit),
         "late_calls": sum(bool(r.get("late_call")) for r in rows),  # engine rule only: a call after words
+        "said_fail": sum(not r.get("said_ok", True) for r in rows),  # engine rule only: wrong words where required
         "singlish_tool": frac(sg, "tool_ok"),
         "failures": [{"q": r["q"], "expect": r["expect"], "got": r["got"], "args": r["args"]}
                      for r in rows if not r["args_ok"]],
     }
-    s["pass"] = s["tool"] >= GATE["tool"] and s["args"] >= GATE["args"] and s["chitchat_calls"] <= GATE["chitchat_calls"]
+    s["pass"] = (s["tool"] >= GATE["tool"] and s["args"] >= GATE["args"] and s["chitchat_calls"] <= GATE["chitchat_calls"]
+                 and s["said_fail"] == 0)
     return s
 
 
@@ -297,7 +305,8 @@ def tool_gap(top: list[dict], exclude: tuple[str, ...] = ()) -> tuple[float, boo
     return min(t["logprob"] for t in top) - best, False
 
 
-def run_engine_rule(cases: list[dict], url: str, model: str = "", bias: float = 0.0, timeout: float = 120.0) -> dict:
+def run_engine_rule(cases: list[dict], url: str, model: str = "", bias: float = 0.0, timeout: float = 120.0,
+                    system: str | None = None) -> dict:
     """The box's decision without the box: the engine's prompt sent raw to a llama.cpp server (/completion), the first
     token's log-probs give lm.cpp's tool gap, a call (gap + bias > 0) is the greedy text after <tool_call>. Typed,
     no view: the model's text path only, the same as the box's typed run. Each row also has text_gap, the gap
@@ -315,7 +324,7 @@ def run_engine_rule(cases: list[dict], url: str, model: str = "", bias: float = 
                     "tool_bias": bias, "when": time.strftime("%Y-%m-%d %H:%M")}
     rows = []
     for c in cases:
-        p = engine_prompt(c)
+        p = engine_prompt(c, system)
         first = post({"prompt": p, "n_predict": 1, "n_probs": 100, "temperature": 0})
         top = first["completion_probabilities"][0]["top_logprobs"]
         gap, exact = tool_gap(top)
@@ -334,6 +343,7 @@ def run_engine_rule(cases: list[dict], url: str, model: str = "", bias: float = 
                          "logit_bias": [[t, False] for t in SPEECH_STARTS]})
             row["said"] = said["content"].strip()
             row["late_call"] = "<tool_call>" in said["content"] or "<function=" in said["content"]
+            row["said_ok"] = score(c, None, row["said"])["said_ok"]
         rows.append(row)
         print(("ok " if row["args_ok"] else "XX ") + f"gap {gap:+6.2f} {c['q']!r} -> {row['got']} {row['args']}",
               flush=True)

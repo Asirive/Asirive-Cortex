@@ -369,3 +369,16 @@ def test_answered_then_same_mode_call_does_not_answer_twice():
     turn = b.ask("what is two plus two")
     assert [x[2] for x in eng.log if x[0] == "tool_result"] == ["Okay."]
     assert turn.text == "Four."
+
+
+def test_state_line_says_when_the_camera_is_off(bundle):
+    """Camera off: the LM must know it cannot see (tool eval 2026-12-05: with no view it invented a sky)."""
+    s, _ = nav(bundle)
+    seq = iter([call("camera", on="false"), call("camera", on="true")])
+    eng = FakeEngine(lambda k, t, sy: calls(next(seq)) if k == "ask" else None)
+    b = Brain(eng, s)
+    assert "camera" not in eng.state[-1]  # on is the normal case and costs no tokens
+    b.ask("camera off")
+    assert eng.state[-1] == "mode=IDLE; camera=off"
+    b.ask("camera on")
+    assert eng.state[-1] == "mode=IDLE"

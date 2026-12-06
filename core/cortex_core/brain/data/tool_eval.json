@@ -53,6 +53,9 @@
     {"q": "Is this milk expired? Read me the date on the carton.", "expect": "second_opinion", "args": {"question": "date"}},
     {"q": "Can you read the menu board at this stall?", "expect": "second_opinion", "args": {"question": "menu"}},
     {"q": "Thanks, carry on.", "expect": null, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"},
-    {"q": "Okay, I'm still walking ah.", "expect": null, "sg": true, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"}
+    {"q": "Okay, I'm still walking ah.", "expect": null, "sg": true, "mode": "OUTDOOR_NAV", "nav": "nav: walking, 420 m left in this leg; next: turn left onto Yishun Ave 2 in 60 m"},
+    {"q": "Describe what is in front of me.", "expect": null, "camera": false, "says_any": ["can't see", "cannot see", "camera is off", "camera's off", "camera off", "turn the camera on", "turn on the camera", "no view"]},
+    {"q": "What can you see around me?", "expect": null, "camera": false, "says_any": ["can't see", "cannot see", "camera is off", "camera's off", "camera off", "turn the camera on", "turn on the camera", "no view"]},
+    {"q": "Is the road clear ahead?", "expect": null, "camera": false, "says_any": ["can't see", "cannot see", "camera is off", "camera's off", "camera off", "turn the camera on", "turn on the camera", "no view"]}
   ]
 }
