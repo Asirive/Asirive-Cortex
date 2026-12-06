@@ -95,6 +95,16 @@ void main() {
       h.dispose();
     });
 
+    testWidgets('where announcements are not available, a live region says which step it is', (t) async {
+      final h = t.ensureSemantics();
+      await show(t);
+      expect(find.semantics.byLabel('Step 1 of 4'), findsOne);
+      await t.tap(find.text('Next'));
+      await t.pumpAndSettle();
+      expect(find.semantics.byLabel('Step 2 of 4'), findsOne);
+      h.dispose();
+    });
+
     testWidgets('the question and the answer are both readable before the answer appears', (t) async {
       final h = t.ensureSemantics();
       await show(t);

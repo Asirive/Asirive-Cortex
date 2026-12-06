@@ -63,7 +63,9 @@ class SettingsScreen extends StatelessWidget {
             if (owner) CxRow('Send feedback', onTap: () => push(context, const FeedbackScreen())),
             if (owner && s.hasBoth) CxRow('Switch side', detail: 'Now: owner', onTap: () => push(context, const SwitchSideScreen())),
             if (!owner) CxRow('Delete my account', color: Cx.danger, chevron: false, onTap: () => deleteAccountSheet(context)),
-            CxRow('Sign out', color: Cx.danger, chevron: false, onTap: () => s.signOut()),
+            CxRow('Sign out', color: Cx.danger, chevron: false, onTap: () async {
+              if (await confirmSignOut(context)) await s.signOut();
+            }),
           ]),
           Center(child: Text('Asirive Cortex $appVersion', style: Cx.small)),
         ]);
@@ -133,7 +135,9 @@ class AccountScreen extends StatelessWidget {
       CxButton('Change password', outline: true, onTap: () => push(context, ForgotScreen(email: s.account?.email ?? ''))),
     ], bottom: [
       CxButton('Sign out', outline: true, danger: true, onTap: () async {
-        Navigator.of(context).popUntil((r) => r.isFirst);
+        final nav = Navigator.of(context);
+        if (!await confirmSignOut(context)) return;
+        nav.popUntil((r) => r.isFirst);
         await s.signOut();
       }),
     ]);

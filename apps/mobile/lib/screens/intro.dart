@@ -141,6 +141,9 @@ class _IntroScreenState extends State<IntroScreen> {
                 children: [s.tile, Reveal(delay: const Duration(milliseconds: 650), child: s.chips)]))),
       ], bottom: [
         CxPager(step: i + 1),
+        // Where announcements are not available (newer Android), a live region says the new step instead.
+        if (!MediaQuery.supportsAnnounceOf(context))
+          Semantics(liveRegion: true, label: 'Step ${i + 1} of ${_steps.length}', child: const SizedBox(height: 1)),
         _swap(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CxTitle(s.title),
           const SizedBox(height: 10),

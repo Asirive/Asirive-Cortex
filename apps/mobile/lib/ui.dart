@@ -67,6 +67,16 @@ Future<bool> confirmSheet(
   return r ?? false;
 }
 
+/// Asks before signing out, so a stray double-tap with a screen reader cannot log the person out.
+/// Returns true if they confirmed.
+Future<bool> confirmSignOut(BuildContext context) => confirmSheet(
+      context,
+      mono: 'Sign out',
+      title: 'Sign out?',
+      body: 'You will need to sign in again to use Cortex on this phone.',
+      confirmLabel: 'Sign out',
+    );
+
 class _SheetBody extends StatefulWidget {
   const _SheetBody({required this.mono, required this.title, required this.cancelLabel, required this.confirmLabel, required this.danger, this.body, this.bodyWidget, this.small, this.extra, this.onConfirm});
   final String mono, title, cancelLabel, confirmLabel;
