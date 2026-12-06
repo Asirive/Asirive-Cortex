@@ -7,6 +7,7 @@ import math
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -16,18 +17,36 @@ CPUS = "1-3"
 
 
 def _pin(cmd: list[str]) -> list[str]:
+    if not sys.platform.startswith("linux"):  # the PC simulation (Windows, macOS): no taskset, no core pinning
+        return cmd
     return ["taskset", "-c", CPUS] + cmd
 
 
 def camera_cmd(device: str, width: int = 640, height: int = 360, fps: int = 5,
                in_size: str = "1280x720") -> list[str]:
+    """PC simulation sources: "dshow:<camera name>" (a Windows webcam), "file:<path>" (a picture or video, looped, at
+    real time). Anything else is a V4L2 node, as on the box."""
+    out = ["-vf", f"fps={fps},scale={width}:{height}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    if device.startswith("dshow:"):
+        return _pin(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow", "-i", "video=" + device[6:]] + out)
+    if device.startswith("file:"):
+        return _pin(["ffmpeg", "-hide_banner", "-loglevel", "error", "-re", "-stream_loop", "-1", "-i", device[5:]]
+                    + out)
     return _pin(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "v4l2", "-input_format", "mjpeg",
                  "-video_size", in_size, "-i", device, "-vf", f"fps={fps},scale={width}:{height}",
                  "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
 
 
 def mic_cmd(device: str) -> list[str]:
-    """"pw:" / "pw:<node>" records through PipeWire (which holds USB mics open); anything else is an ALSA device."""
+    """"pw:" / "pw:<node>" records through PipeWire (which holds USB mics open); "dshow:<name>" is a Windows
+    microphone and "file:<path>" a recording played back at real time and looped (PC simulation); anything else is
+    an ALSA device."""
+    if device.startswith("dshow:"):
+        return _pin(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow", "-i", "audio=" + device[6:],
+                     "-ac", "1", "-ar", "16000", "-f", "s16le", "-"])
+    if device.startswith("file:"):
+        return _pin(["ffmpeg", "-hide_banner", "-loglevel", "error", "-re", "-stream_loop", "-1", "-i", device[5:],
+                     "-ac", "1", "-ar", "16000", "-f", "s16le", "-"])
     if device.startswith("pw:"):
         target = device[3:]
         return _pin(["pw-record", "--raw", "--rate", "16000", "--channels", "1", "--format", "s16"]
