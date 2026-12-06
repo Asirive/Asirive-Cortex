@@ -194,9 +194,10 @@ class _InviteScreenState extends State<InviteScreen> {
           const SizedBox(width: Cx.s4),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(i == null ? 'SCAN IN PERSON' : 'CODE · SHOWN ONCE', style: Cx.label),
+              // The tile's own label already reads the code letter by letter; these would read it a second time.
+              ExcludeSemantics(child: Text(i == null ? 'SCAN IN PERSON' : 'CODE · SHOWN ONCE', style: Cx.label)),
               const SizedBox(height: 6),
-              Text(i == null ? 'asirive://companion?code=…' : i.code, maxLines: 2, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: i == null ? 13 : 22, height: 1.3, color: Cx.accent, letterSpacing: i == null ? 0 : 3)),
+              ExcludeSemantics(child: Text(i == null ? 'asirive://companion?code=…' : i.code, maxLines: 2, style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: i == null ? 13 : 22, height: 1.3, color: Cx.accent, letterSpacing: i == null ? 0 : 3))),
               const SizedBox(height: 6),
               Text(i == null ? 'Or send the link below.' : 'Give them this code, or let them scan.', style: Cx.small),
             ]),

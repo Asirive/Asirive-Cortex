@@ -9,6 +9,7 @@ import 'package:cortex_app/ui.dart';
 import 'package:cortex_app/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
@@ -201,5 +202,43 @@ void main() {
       await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
       h.dispose();
     });
+  });
+  announceTests();
+}
+
+void announceTests() {
+  testWidgets('announce() sends the text to the platform when announcements are supported', (t) async {
+    final sent = <Object?>[];
+    t.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (m) async {
+      sent.add(m);
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, null));
+    late BuildContext ctx;
+    await t.pumpWidget(MediaQuery(
+      data: const MediaQueryData(supportsAnnounce: true),
+      child: Directionality(textDirection: TextDirection.ltr, child: Builder(builder: (c) { ctx = c; return const SizedBox(); })),
+    ));
+    announce(ctx, 'Step 2 of 4. Know what is ahead');
+    await t.pump();
+    expect(sent.length, 1);
+    expect(sent.single.toString(), contains('Step 2 of 4. Know what is ahead'));
+  });
+
+  testWidgets('announce() stays quiet where the platform has no announcements', (t) async {
+    final sent = <Object?>[];
+    t.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (m) async {
+      sent.add(m);
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, null));
+    late BuildContext ctx;
+    await t.pumpWidget(MediaQuery(
+      data: const MediaQueryData(),
+      child: Directionality(textDirection: TextDirection.ltr, child: Builder(builder: (c) { ctx = c; return const SizedBox(); })),
+    ));
+    announce(ctx, 'hello');
+    await t.pump();
+    expect(sent, isEmpty);
   });
 }

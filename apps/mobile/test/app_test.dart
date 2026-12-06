@@ -84,6 +84,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Sign out'));
     await t.pumpAndSettle();
+    expect(await store.read('token'), 'tok', reason: 'asks first');
+    await t.tap(find.text('Sign out').last);
+    await t.pumpAndSettle();
     expect(await store.read('token'), isNull);
     expect(find.text("LET'S GET\nYOU STARTED"), findsOneWidget);
   });
