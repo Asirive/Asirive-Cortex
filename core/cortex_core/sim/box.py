@@ -114,6 +114,7 @@ class SimBox:
         self._fix_log: list[dict] = []
         self.problems: list[str] = []
         self.started = False
+        self.ready = threading.Event()  # set once the host has said "Cortex ready." and is running
 
     # ------------------------------------------------------------------ paths
     @property
@@ -159,6 +160,7 @@ class SimBox:
             self.brain = make_brain(self.engine, ns, self.cam)
         self.session = LiveSession(self.engine, self.cam, max_tokens=c.max_tokens, brain=self.brain)
         self.host = _SimHost(self.session, self.engine, run_dir=self.run_dir)
+        self.host.on_ready = self.ready.set
         if c.mic:
             self.mic = capture.Mic(c.mic, self.host.on_mic)
         self.problems = problems(self.cam is not None and c.camera, self.mic is not None and c.mic, have_bundle)
@@ -328,6 +330,12 @@ def _make_host_class():
 
         def _read_buttons(self) -> None:
             self._stop.wait()
+
+        def start(self, problems: list[str]) -> None:
+            super().start(problems)
+            cb = getattr(self, "on_ready", None)
+            if cb:
+                cb()
 
         def on_button_result(self, kind: str) -> str:
             with self._lock:

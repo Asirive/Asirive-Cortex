@@ -35,7 +35,8 @@ def box(tmp_path):
     b = SimBox(cfg, speaker=NullSpeaker()).start()
     ctl = ControlServer(b, 0).start()
     b.ctl = ctl
-    wait(lambda: not b.status().get("talking") and not b.status()["engine"]["busy"] and b.host._reader is not None)  # "Cortex ready."
+    assert b.ready.wait(10)  # "Cortex ready." said
+    wait(lambda: not b.status().get("talking"))
     yield b
     ctl.close()
     b.close()
@@ -163,9 +164,13 @@ def test_brain_runs_tool_calls_on_the_sim_engine(tmp_path):
     cfg = BoxConfig(home=home, server_url=srv.url, speaker="none", phone_port=0, ready_say=False)
     with SimBox(cfg, speaker=NullSpeaker()) as b:
         assert b.brain is not None
-        wait(lambda: not b.status()["engine"]["busy"])
+        assert b.ready.wait(10)
         b.session.ask("take me to Northpoint")
-        wait(lambda: any(t.who == "cortex" and t.done and "Northpoint" in t.text for t in b.session.state.turns))
+        try:
+            wait(lambda: any(t.who == "cortex" and t.done and "Northpoint" in t.text for t in b.session.state.turns))
+        except AssertionError:
+            raise AssertionError(f"turns={[(t.who, t.text, t.done) for t in b.session.state.turns]} log={list(b.session.state.log)} "
+                                 f"tools={list(b.session.state.tools)} status={b.status()['engine']}")
         assert "<tool_response>" in srv.prompt_of(-1)
         assert "search_places" in str(list(b.session.state.tools))
     srv.close()
