@@ -21,6 +21,8 @@ process, with the box's model on llama.cpp instead of the NPU engine. Dev machin
 Maps: put a nav bundle under `<root>\box\nav\bundles` (or `--nav-bundles DIR`). Without one there is no brain: it
 answers about what it sees but has no tools, as on a box without a map.
 
+Run from an app whose AppData is virtualized (the Claude desktop app is one)? Then `%LOCALAPPDATA%` is not where you see it: pass `-Root C:\Users\<you>\cortex-sim` to `setup_pc.ps1` and use `<Root>\run-cortex-sim.ps1`.
+
 ## Poking it (http://127.0.0.1:8799)
 
 `GET /status`; `POST /button`, `/ask {"text"}`, `/gps {"lat","lon","acc_m"}`, `/gps/replay {"path","speed"}`,
