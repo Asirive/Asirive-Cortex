@@ -590,6 +590,8 @@ class SimEngine:
             w.join(timeout=10)
         pcm = np.clip(audio * 32767.0, -32768, 32767).astype(np.int16)
 
+        threading.Thread(target=self._transcribe, args=(pcm, speech_ms), daemon=True, name="sim-transcript").start()
+
         def work() -> None:
             self._voice_now = True
             self._tool_wait = None
@@ -600,6 +602,23 @@ class SimEngine:
 
         if self._start("voice", work):
             self._emit({"type": "error", "what": "voice: busy", "voice": True})
+
+    def _transcribe(self, pcm, speech_ms: int) -> None:
+        """What the model heard, for the screen only: the answer is made from the audio itself, not from this text.
+        Runs beside the answer on another llama-server slot (about 0.1 s for a short question)."""
+        prompt = ("<|im_start|>system\nTranscribe the speech word for word. Output only the words spoken.<|im_end|>\n"
+                  "<|im_start|>user\n" + self.marker + "<|im_end|>\n<|im_start|>assistant\n<think></think>")
+        body = {"prompt": {"prompt_string": prompt, "multimodal_data": [base64.b64encode(wav_bytes(pcm)).decode()]},
+                "n_predict": 80, "temperature": 0}
+        try:
+            req = urllib.request.Request(self.url + "/completion", data=json.dumps(body).encode(),
+                                         headers={"content-type": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                text = str(json.loads(r.read()).get("content", "")).strip()
+        except Exception:  # noqa: BLE001 - display only: a failed transcript must never touch the answer
+            return
+        if text:
+            self._emit({"type": "transcript", "text": text, "speech_ms": speech_ms, "voice": True})
 
     def next_voice(self, timeout: Optional[float] = None) -> dict:
         return self._voice.get(timeout=timeout)

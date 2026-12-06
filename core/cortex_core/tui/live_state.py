@@ -71,6 +71,11 @@ class LiveState:
                 if turn.who == "you" and not turn.done:
                     turn.text, turn.done = f"(spoke {ev.get('speech_ms', 0) / 1000:.1f} s)", True
                     break
+        elif t == "transcript":  # what the model heard (sim only): shown in place of the bare duration
+            for turn in reversed(self.turns):
+                if turn.who == "you" and turn.text.startswith("(spo"):
+                    turn.text = f"“{ev.get('text', '')}”  ({ev.get('speech_ms', 0) / 1000:.1f} s)"
+                    break
         elif t == "token":
             a = self._answer()
             a.raw += str(ev.get("text", ""))

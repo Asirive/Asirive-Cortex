@@ -28,11 +28,6 @@ from cortex_core.sim import sensors as S
 from cortex_core.sim.engine import SimEngine
 from cortex_core.sim.speaker import Speaker, make as make_speaker
 
-NO_MAP_SYSTEM = (
-    "You are Cortex, smart glasses that guide a blind person. What you are shown is the user's surroundings in front "
-    "of them, seen through their glasses: never call it an image, a photo or a picture, just say what is in front of "
-    "them, as 'in front of you'. Answer in one or two short spoken sentences, no lists or markdown."
-)
 
 log = logging.getLogger("cortex.sim")
 
@@ -150,14 +145,10 @@ class SimBox:
             have_bundle = B.latest(str(bundles)) is not None
         except Exception:  # noqa: BLE001 - no map: Cortex still talks
             have_bundle = False
-        reg = (T.load(c.tools) if c.tools else T.load()) if have_bundle else None
+        reg = T.load(c.tools) if c.tools else T.load()  # the tools are on with or without a map (no map: no nav calls)
         if self.engine is None:
             base = json.loads(Path(c.engine_config).read_text()) if c.engine_config else {}
-            cfg = prompt.engine_config(base, reg)
-            if reg is None and not cfg.get("system_prompt"):
-                # no map, so no brain prompt: without any system prompt the model talks about "the image" at length
-                cfg["system_prompt"] = NO_MAP_SYSTEM
-            self.engine = SimEngine(cfg, c.server_url, self.speaker)
+            self.engine = SimEngine(prompt.engine_config(base, reg), c.server_url, self.speaker)
         self.glasses = S.SimGlasses(c.scene, on_button=lambda: self.press_button(),
                                     on_cue=lambda cue: self.speak("Safety degraded." if cue == "safety_degraded" else cue))
         if c.camera:
@@ -168,6 +159,15 @@ class SimBox:
                                     tools=c.tools))()
             from cortex_core.tui.__main__ import make_brain
             self.brain = make_brain(self.engine, ns, self.cam)
+        else:  # no map: the brain still runs (modes, camera, memory, guide_to); navigation calls say it is not running
+            from cortex_core.brain.brain import Brain
+            from cortex_core.memory.memory import Memory, engine_looker
+            from cortex_core.memory.store import Store
+            from cortex_core.tui.__main__ import gateway_takeover
+            store = Store(str(c.path("memory", "memory.db")))
+            store.purge()
+            self.brain = Brain(self.engine, None, reg, memory=Memory(store, engine_looker(self.engine)),
+                               takeover=gateway_takeover(self.identity_dir, self.cam))
         self.session = LiveSession(self.engine, self.cam, max_tokens=c.max_tokens, brain=self.brain)
         self.host = _SimHost(self.session, self.engine, run_dir=self.run_dir)
         self.host.on_ready = self.ready.set
