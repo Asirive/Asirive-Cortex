@@ -265,12 +265,19 @@ class SimEngine:
                 try:
                     fn()
                 finally:
-                    with self._mu:
-                        self._busy = None
+                    self._release()
 
             self._worker = threading.Thread(target=run, name=f"sim-{kind}", daemon=True)
             self._worker.start()
         return 0
+
+    def _release(self) -> None:
+        """The worker is done: free the engine. Called before the final `done` goes out, so a caller that asks again the
+        moment it sees `done` is not told "busy"; and again when the worker ends (a no-op then, and never clearing a
+        newer worker's claim)."""
+        with self._mu:
+            if self._worker is threading.current_thread():
+                self._busy = None
 
     def _stop_peek(self) -> None:
         """A peek is cut by anything else that runs (the engine's rule)."""
@@ -281,6 +288,11 @@ class SimEngine:
             w = self._worker
             if w is not None:
                 w.join(timeout=5)
+        while True:  # the cut peek's own `done` is not the next call's
+            try:
+                self._answer.get_nowait()
+            except queue.Empty:
+                break
 
     def _generate(self, prompt: str, media: list[str], turn: str, *, voice: bool, kind: str, max_tokens: int,
                   t_ref: float, extra: Optional[dict] = None, silent: bool = False, ban_tool: bool = False,
@@ -369,6 +381,7 @@ class SimEngine:
                                   .replace(self.marker + "\n", "").replace(self.marker, "[spoken]") + text + TURN_END)
             if speaking:
                 self.speaker.end()
+            self._release()
             self._emit(done)
         except Cancelled:
             if stream is not None:
@@ -378,6 +391,7 @@ class SimEngine:
                 self.speaker.end()
             done.update(cancelled=True, stop="cancel", n_out=n_out, total_ms=int((time.monotonic() - t0) * 1000))
             done.update(extra)
+            self._release()
             self._emit(done)
         except _Redo as r:
             if stream is not None:
@@ -393,6 +407,7 @@ class SimEngine:
             if speaking:
                 self.speaker.cancel()
                 self.speaker.end()
+            self._release()
             self._emit({"type": "error", "what": f"llama-server: {e}"})
             done.update(stop="error", n_out=n_out, cancelled=False)
             self._emit(done)
@@ -505,6 +520,7 @@ class SimEngine:
             self.speaker.speak(SPECIAL.sub("", text))
             self.speaker.end()
             self.speaker.wait_idle(60)
+        self._release()
         self._emit({"type": "done", "kind": kind, "stop": "eos", "n_out": 0, "ttft_ms": 0,
                     "total_ms": int((time.monotonic() - t0) * 1000), "cancelled": False,
                     "view_frame_id": self._view["frame_id"] if self._view else -1})
