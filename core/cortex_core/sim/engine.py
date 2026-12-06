@@ -80,7 +80,8 @@ class SimEngine:
         self.tool_bias = float(self.cfg.get("tool_bias", 0.0))
         self.skip_cos = float(self.cfg.get("skip_cos", 0.98))
         self.image_w, self.image_h = (int(x) for x in self.cfg.get("image_size", (480, 270)))
-        self.mute_tail_s = float(self.cfg.get("mute_tail_ms", 300)) / 1000
+        self.barge_in_ms = int(self.cfg.get("barge_in_ms", 400))
+        self.mute_tail_s = float(self.cfg.get("mute_tail_ms", 700)) / 1000
         self._views: queue.Queue = queue.Queue()
         self._answer: queue.Queue = queue.Queue()
         self._voice: queue.Queue = queue.Queue()
@@ -101,6 +102,7 @@ class SimEngine:
         self._utt_start_t = 0.0
         self._talking = False
         self._mute_until = 0.0
+        self._barged = False
         self._voice_now = False                # the running/last answer was a spoken question's
         self._t_open = time.monotonic()
         self._closed = False
@@ -560,6 +562,12 @@ class SimEngine:
         if self._utt:
             self._utt.append(a)
         self._preroll.append(a)
+        if self.vad.speech_ms >= self.barge_in_ms and not self._barged:
+            self._barged = True  # a blip or a cough must not cut an answer: only speech that goes on does
+            with self._mu:
+                running = self._busy in ("ask", "voice", "tool", "peek")
+            if running:
+                self.cancel()
         for ev in evs:
             if ev[0] == "end":
                 self._finish_utterance(ev[1], ev[2])
@@ -568,10 +576,7 @@ class SimEngine:
                 self._emit({"type": "speech_end", "at_ms": ev[1], "speech_ms": 0, "dropped": True})
 
     def _on_speech_start(self, at_ms: int) -> None:
-        with self._mu:
-            running = self._busy in ("ask", "voice", "tool", "peek")
-        if running:  # barge-in: the user spoke over an answer still being made
-            self.cancel()
+        self._barged = False  # barge-in is decided in push_audio once the speech has lasted barge_in_ms
         self._emit({"type": "speech_start", "at_ms": at_ms})
 
     def _finish_utterance(self, at_ms: int, speech_ms: int) -> None:
@@ -585,6 +590,8 @@ class SimEngine:
             w.join(timeout=10)
         pcm = np.clip(audio * 32767.0, -32768, 32767).astype(np.int16)
 
+        threading.Thread(target=self._transcribe, args=(pcm, speech_ms), daemon=True, name="sim-transcript").start()
+
         def work() -> None:
             self._voice_now = True
             self._tool_wait = None
@@ -595,6 +602,23 @@ class SimEngine:
 
         if self._start("voice", work):
             self._emit({"type": "error", "what": "voice: busy", "voice": True})
+
+    def _transcribe(self, pcm, speech_ms: int) -> None:
+        """What the model heard, for the screen only: the answer is made from the audio itself, not from this text.
+        Runs beside the answer on another llama-server slot (about 0.1 s for a short question)."""
+        prompt = ("<|im_start|>system\nTranscribe the speech word for word. Output only the words spoken.<|im_end|>\n"
+                  "<|im_start|>user\n" + self.marker + "<|im_end|>\n<|im_start|>assistant\n<think></think>")
+        body = {"prompt": {"prompt_string": prompt, "multimodal_data": [base64.b64encode(wav_bytes(pcm)).decode()]},
+                "n_predict": 80, "temperature": 0}
+        try:
+            req = urllib.request.Request(self.url + "/completion", data=json.dumps(body).encode(),
+                                         headers={"content-type": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                text = str(json.loads(r.read()).get("content", "")).strip()
+        except Exception:  # noqa: BLE001 - display only: a failed transcript must never touch the answer
+            return
+        if text:
+            self._emit({"type": "transcript", "text": text, "speech_ms": speech_ms, "voice": True})
 
     def next_voice(self, timeout: Optional[float] = None) -> dict:
         return self._voice.get(timeout=timeout)

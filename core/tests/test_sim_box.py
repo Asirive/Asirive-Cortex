@@ -54,9 +54,9 @@ def call(box, path, body=None):
         return json.loads(e.read())
 
 
-def test_status_and_no_brain_without_a_map(box):
+def test_status_and_brain_without_a_map(box):
     st = call(box, "/status")
-    assert st["started"] and st["brain"] is False and st["scene"] == "clear" and st["paired"] is False
+    assert st["started"] and st["brain"] is True and st["scene"] == "clear" and st["paired"] is False
     assert "overhang" in st["scenes"] and st["power"]["emulated"]
     assert any("map" in p for p in st["problems"])
 

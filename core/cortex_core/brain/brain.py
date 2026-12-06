@@ -32,15 +32,17 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable
 
 from cortex_core.brain import guards as G
+from cortex_core.brain import guide as GD
 from cortex_core.brain import prompt
 from cortex_core.brain import tools as T
 from cortex_core.brain.modes import ModeMachine
+from cortex_core.memory.memory import engine_looker
 
 CHECKING_S = 0.7
 MAX_CHAIN = 4
 SORRY = "Sorry, I couldn't do that."
 URGENT = {"alight_now", "off_route"}
-BRAIN_TOOLS = {"set_mode", "camera", "search_memory", "read_text_or_identify"}
+BRAIN_TOOLS = {"set_mode", "camera", "search_memory", "read_text_or_identify", "guide_to"}
 TALK_STALE_S = 30.0  # a speech_start whose answer never came stops counting as "talking" after this
 
 
@@ -67,8 +69,12 @@ class Turn:
 class Brain:
     def __init__(self, engine, nav=None, registry: T.Registry | None = None,
                  on_event: Callable[[str, dict], None] | None = None, checking_s: float = CHECKING_S,
-                 memory=None, takeover=None):
+                 memory=None, takeover=None, looker=None, clock: Callable[[], float] = time.monotonic):
         self.eng = engine
+        # the engine's silent look (guided search); None: this engine cannot look silently, so guide_to says so
+        self.looker = looker if looker is not None else engine_looker(engine)
+        self.guide: GD.Guide | None = None
+        self._clock = clock
         self.takeover = takeover  # brain.takeover.Takeover (None: no gateway, read_text_or_identify says "not sure")
         self.nav = nav
         self.memory = memory
@@ -98,7 +104,10 @@ class Brain:
         self._update_state()
 
     def _update_state(self) -> None:
-        line = prompt.state_line(self.mode, self.nav.state_line() if self.nav is not None else "", self.camera_on)
+        nav = self.nav.state_line() if self.nav is not None else ""
+        if self.guide is not None:
+            nav = "; ".join(x for x in (nav, f"guiding={self.guide.target}") if x)
+        line = prompt.state_line(self.mode, nav, self.camera_on)
         if line != self._state:
             self._state = line
             self.eng.set_state(line)
@@ -106,7 +115,7 @@ class Brain:
 
     def _follow_trip(self) -> None:
         """The mode the trip says (walking, at the stop, on board), or IDLE when it ended."""
-        if self.nav is None:
+        if self.nav is None or self.guide is not None:  # a guided search owns the mode until it ends
             return
         hint = self.nav.mode_hint()
         if hint is None:
@@ -314,10 +323,17 @@ class Brain:
             from cortex_core.brain.takeover import Takeover
             return (self.takeover or Takeover(None)).run(str(call.args["question"]), self.camera_on, self.camera_since,
                                                          say=early)
+        if call.name == "guide_to":
+            return self.start_guide(str(call.args["target"]))
+        if call.name == "stop_navigation" and self.guide is not None:
+            self._end_guide("stopped")
+            return {"guiding": False}, "Okay, I've stopped guiding."
         if call.name == "camera":
             if bool(call.args["on"]) and not self.camera_on:
                 self.camera_since = time.monotonic()
             self.camera_on = bool(call.args["on"])
+            if not self.camera_on and self.guide is not None:
+                self._end_guide("camera off")
             self.on_event("camera", {"on": self.camera_on})
             self._update_state()
             return {"camera": self.camera_on}, "Camera on." if self.camera_on else "Camera off."
@@ -374,6 +390,63 @@ class Brain:
         """Seconds between camera views in this mode; None: only when the user talks (or the camera is off: never)."""
         return self.modes.vision_s if self.camera_on else None
 
+    # ------------------------------------------------------------------ guided search
+    def start_guide(self, target: str) -> tuple[dict, str | None]:
+        """guide_to: look for `target` through the camera, one constrained question per view (brain.guide)."""
+        target = target.strip().rstrip(".?!")
+        for lead in ("the ", "a ", "an "):
+            if target.lower().startswith(lead):
+                target = target[len(lead):]
+        if not target:
+            return {"error": "no target"}, "What should I look for?"
+        if not self.camera_on:
+            return {"error": "camera is off"}, "My camera is off. Say camera on, then ask me again."
+        if self.looker is None:
+            return {"error": "cannot look"}, "Sorry, I can't look for things right now."
+        self.guide = GD.Guide(target, clock=self._clock)
+        self.modes.force("INDOOR_NAV")
+        self._update_state()
+        self.on_event("guide", {"state": "SEARCH", "target": self.guide.target})
+        return {"guiding": self.guide.target}, self.guide.start()
+
+    def _end_guide(self, why: str) -> None:
+        g, self.guide = self.guide, None
+        if g is None:
+            return
+        self.on_event("guide", {"state": "ENDED", "target": g.target, "why": why})
+        self.modes.force((self.nav.mode_hint() if self.nav is not None else None) or "IDLE")
+        self._follow_trip()
+        self._update_state()
+
+    def _guide_look(self) -> None:
+        """One look for the guide target on the newest view. Holds the turn lock like a memory scan, and is cut the
+        same way (engine.cancel when the user speaks); a cut or unreadable look changes nothing."""
+        text = None
+        g = self.guide
+        try:
+            if g is not None and self.turn_lock.acquire(blocking=False):
+                try:
+                    text = self.looker(GD.look_prompt(g.target), 24)
+                except Exception as e:  # noqa: BLE001 - a broken look must not take the brain down
+                    self.on_event("error", {"type": "error", "what": f"guide: {e}"})
+                finally:
+                    self.turn_lock.release()
+        finally:
+            self._scanning.clear()
+        if g is None or text is None or self.guide is not g:
+            return
+        before = g.state
+        say = g.feed(GD.parse_reading(text))
+        if g.state != before:
+            self.on_event("guide", {"state": g.state, "target": g.target})
+        beacon = g.beacon()
+        if beacon is not None:
+            self.on_event("beacon", beacon)
+        if g.done:
+            self._end_guide("reached")
+        if say:
+            self.cue(say)
+
     # ------------------------------------------------------------------ memory
     def _idle(self) -> bool:
         talking = self._talking_since is not None and time.monotonic() - self._talking_since < TALK_STALE_S
@@ -387,6 +460,13 @@ class Brain:
     def on_view(self, ev: dict) -> threading.Thread | None:
         """Every view event from the engine. Starts a memory scan on a thread when memory wants one and the brain
         is idle; returns that thread (None: no scan)."""
+        if self.guide is not None:  # guided search: the view feeds the guide, and memory waits
+            if self._scanning.is_set():
+                return None
+            self._scanning.set()
+            th = threading.Thread(target=self._guide_look, name="guide-look", daemon=True)
+            th.start()
+            return th
         if self.memory is None or self._scanning.is_set() or not self.memory.wants_scan(ev, self._idle()):
             return None
         self._scanning.set()

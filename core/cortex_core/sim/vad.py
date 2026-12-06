@@ -17,8 +17,8 @@ FRAME = 320  # 20 ms at 16 kHz
 
 
 class EnergyVad:
-    def __init__(self, on_dbfs: float = -42.0, margin_db: float = 10.0, onset_ms: int = 100, hangover_ms: int = 500,
-                 min_speech_ms: int = 250, max_speech_s: float = 30.0):
+    def __init__(self, on_dbfs: float = -36.0, margin_db: float = 12.0, onset_ms: int = 160, hangover_ms: int = 500,
+                 min_speech_ms: int = 450, max_speech_s: float = 30.0):
         self.on_dbfs, self.margin_db = on_dbfs, margin_db
         self.onset = max(1, onset_ms // 20)
         self.hang = max(1, hangover_ms // 20)
@@ -39,6 +39,11 @@ class EnergyVad:
     @property
     def speaking(self) -> bool:
         return self._speaking
+
+    @property
+    def speech_ms(self) -> int:
+        """How long the current speech has run (0 when not speaking)."""
+        return (self._speech_frames - self._quiet) * 20 if self._speaking else 0
 
     def threshold(self) -> float:
         return max(self.on_dbfs, self.floor + self.margin_db)
