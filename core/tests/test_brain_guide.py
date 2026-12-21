@@ -51,7 +51,7 @@ def test_look_prompt_names_the_target_and_the_format():
 # ---- search
 def test_start_says_turn_slowly():
     g, _ = make()
-    assert g.start() == "Okay, looking for the door. Turn slowly from left to right."
+    assert g.start() == "Looking for the door. Turn slowly."
     assert g.state == "SEARCH"
 
 
@@ -69,7 +69,7 @@ def test_one_frame_is_not_believed():
     g.start()
     out = run(g, c, [R(True, "left"), R(False), R(False)])
     assert g.state == "SEARCH"
-    assert not any(s and "is to your" in s for s in out)
+    assert not any(s and "on your" in s for s in out)
 
 
 def test_two_agreeing_frames_find_it():
@@ -77,14 +77,14 @@ def test_two_agreeing_frames_find_it():
     g.start()
     out = run(g, c, [R(True, "left"), R(True, "left")])
     assert out[0] is None
-    assert out[1] == "The door is to your left."
+    assert out[1] == "Door on your left."
     assert g.state == "TRACK"
 
 
-def test_two_frames_disagreeing_do_not_find_it():
+def test_one_sighting_then_nothing_does_not_find_it():
     g, c = make()
     g.start()
-    out = run(g, c, [R(True, "left"), R(True, "right")])
+    out = run(g, c, [R(True, "left"), R(False), R(True, "right")])
     assert g.state == "SEARCH" and not any(out)
 
 
@@ -95,14 +95,14 @@ def test_unreadable_frames_change_nothing():
     out = run(g, c, [None])
     assert out == [None]
     out = run(g, c, [R(True, "right")])
-    assert out == ["The door is to your right."]
+    assert out == ["Door on your right."]
 
 
 def test_any_object_name_is_spoken():
     g, c = make("chair")
     assert "chair" in g.start()
     out = run(g, c, [R(True, "centre"), R(True, "centre")])
-    assert out[-1] == "The chair is ahead."
+    assert out[-1] == "Chair ahead."
 
 
 # ---- track and approach
@@ -116,7 +116,7 @@ def found(pos="left", dist="far"):
 def test_corrects_toward_the_target_then_goes_ahead():
     g, c = found("left")
     out = run(g, c, [R(True, "left", "far")] * 3, step=1.5)
-    assert any(s == "A bit more left." for s in out)
+    assert any(s == "A bit left." for s in out)
     out = run(g, c, [R(True, "centre", "far")] * 2, step=1.5)
     assert any(s and s.startswith("Straight ahead") for s in out)
 
@@ -141,39 +141,33 @@ def test_approach_gives_steps_from_the_distance_word():
     assert any(s and "about 5 steps" in s for s in out)
 
 
-def test_reached_when_near_and_centred_twice():
+def test_the_models_word_for_near_never_says_arrived():
     g, c = found("centre", "mid")
-    out = run(g, c, [R(True, "centre", "near")] * 2, step=2.0)
-    assert out[-1] == "You're at the door."
-    assert g.state == "REACHED" and g.done
+    out = run(g, c, [R(True, "centre", "near")] * 4, step=5.0)
+    assert "Very close. Reach out slowly." in out
+    assert not any(s and "at the door" in s for s in out)
+    assert not g.done
 
 
-def test_near_but_off_to_the_side_is_not_reached():
+def test_near_but_off_to_the_side_is_not_called_close():
     g, c = found("left", "near")
-    run(g, c, [R(True, "left", "near")] * 3, step=2.0)
-    assert g.state == "TRACK"
+    out = run(g, c, [R(True, "left", "near")] * 3, step=5.0)
+    assert g.state == "TRACK" and not any(s and "Very close" in s for s in out)
 
 
 def test_lost_after_three_misses_goes_back_to_search():
     g, c = found("centre", "far")
     out = run(g, c, [R(False)] * 3, step=2.0)
     assert g.state == "SEARCH"
-    assert any(s and "lost the door" in s and "Turn slowly" in s for s in out)
+    assert any(s and "Lost the door" in s and "Turn" in s for s in out)
 
 
-def test_vanishing_while_near_means_arrived():
+def test_vanishing_while_near_is_lost_not_arrived():
     g, c = found("centre", "near")
-    out = run(g, c, [R(True, "centre", "near")], step=0.2)  # one near frame: not yet reached
+    run(g, c, [R(True, "centre", "near")], step=0.2)
     out = run(g, c, [R(False)] * 3, step=2.0)
-    assert g.state == "REACHED"
-    assert any(s and "at the door" in s for s in out)
-
-
-def test_nothing_after_reached():
-    g, c = found("centre", "near")
-    run(g, c, [R(True, "centre", "near")] * 2, step=2.0)
-    assert g.done
-    assert run(g, c, [R(True, "left")] * 3) == [None, None, None]
+    assert g.state == "SEARCH" and not g.done
+    assert any(s and "Lost the door" in s for s in out)
 
 
 # ---- the beacon (pan and rate, as V3's audio beacon)
@@ -186,3 +180,49 @@ def test_beacon_pans_to_the_target_and_speeds_up_when_close():
     assert near["rate_hz"] > far["rate_hz"]
     g3, _ = make()
     assert g3.beacon() is None  # not found yet: no ping
+
+
+def _turning_guide():
+    from cortex_core.brain.guide import Guide, Reading
+    now = [0.0]
+    g = Guide("door", clock=lambda: now[0])
+    g.start()
+
+    def look(seen, pos=None, t=None):
+        now[0] = now[0] + 1 if t is None else t
+        return g.feed(Reading(seen, pos, "near" if seen else None))
+    return g, look
+
+
+def test_two_sightings_in_a_row_count_even_while_the_user_is_turning():
+    g, look = _turning_guide()
+    assert look(True, "centre") is None
+    assert look(True, "right") == "Door on your right."
+
+
+def test_losing_it_says_which_side_it_was_on():
+    g, look = _turning_guide()
+    look(True, "left"), look(True, "left")
+    look(False), look(False)
+    assert look(False) == "Lost the door. Turn left slowly."
+    assert g.status() == "Can't see the door. Turn left slowly."
+
+
+def test_status_never_claims_arrival():
+    g, look = _turning_guide()
+    look(True, "centre"), look(True, "centre")
+    assert g.status() == "Door ahead. Go slowly."
+
+
+def test_a_repeated_turn_cue_waits_while_the_user_is_talking():
+    now = [0.0]
+    talking = [True]
+    g = G.Guide("door", clock=lambda: now[0], hold=lambda: talking[0])
+    g.start()
+    now[0] += 10
+    assert g.feed(G.Reading(False)) is None          # it would repeat now, but they are mid-sentence
+    now[0] += 3
+    assert g.feed(G.Reading(False)) is None
+    talking[0] = False
+    now[0] += 0.5
+    assert g.feed(G.Reading(False)) == "Turn slowly."  # and says it the moment they stop, not 8 s later

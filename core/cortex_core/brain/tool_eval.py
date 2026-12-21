@@ -56,9 +56,9 @@ def score(case: dict, call_text: str | None, said: str | None = None) -> dict:
     first = calls[0] if calls else None
     expect = case["expect"]
     got = first.name if first else None
-    tool_ok = got == expect
+    tool_ok = got == expect or (got is not None and got in case.get("accept", ()))  # accept: other calls that serve equally
     args_ok = tool_ok
-    if tool_ok and first is not None:
+    if got == expect and first is not None:
         for k, want in case.get("args", {}).items():
             have = str(first.args.get(k, "")).strip().lower()
             if want.lower() not in have:
@@ -452,10 +452,11 @@ def main(argv: list[str] | None = None) -> int:
                         "server's chat template; use the box's model (LFM3-Omni-2B Q4_0)")
     r.add_argument("--tool-bias", type=float, default=prompt.TOOL_BIAS,
                    help="with --engine-rule: the engine's tool_bias (default: the brain's, prompt.TOOL_BIAS)")
+    r.add_argument("--cases", type=Path, help="another case file (same format) instead of the main or held-out set")
     r.add_argument("--holdout", action="store_true", help="the held-out cases (data/tool_eval_holdout.json): judge "
                                                            "a finished change once, never tune on them")
     a = ap.parse_args(argv)
-    cases = load_cases(HOLDOUT if getattr(a, "holdout", False) else CASES)
+    cases = load_cases(getattr(a, "cases", None) or (HOLDOUT if getattr(a, "holdout", False) else CASES))
     if a.cmd == "wavs":
         make_wavs(a.out, cases)
         return 0

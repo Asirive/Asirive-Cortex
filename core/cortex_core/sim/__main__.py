@@ -46,6 +46,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--claim-code", default="", help="the code printed for the box, so the app can claim it")
     p.add_argument("--control-port", type=int, default=8799, help="localhost control endpoint (0 = off)")
     p.add_argument("--no-safety", action="store_true")
+    p.add_argument("--no-gateway", action="store_true", help="do not dial the fleet gateway after the app pairs the box")
     p.add_argument("--tui", action="store_true", help="the live TUI (Textual) instead of the console log")
     return p
 
@@ -113,7 +114,7 @@ def main(argv: Optional[list[str]] = None, env: Mapping[str, str] = os.environ) 
     cam, mic = resolve_devices(a)
     cfg = BoxConfig(home=a.home or root / "box", server_url=url, camera=cam, mic=mic, speaker=a.speaker, scene=a.scene,
                     engine_config=a.engine_config, nav_bundles=a.nav_bundles, tools=a.tools, max_tokens=a.max_tokens,
-                    phone_port=a.phone_port, claim_code=a.claim_code, safety=not a.no_safety)
+                    phone_port=a.phone_port, claim_code=a.claim_code, safety=not a.no_safety, gateway=not a.no_gateway)
     box = ctl = None
     try:
         if srv is not None:

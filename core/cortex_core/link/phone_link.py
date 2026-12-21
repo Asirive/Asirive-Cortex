@@ -21,11 +21,13 @@ import os
 import secrets
 import socket
 import subprocess
+import sys
 import threading
 import urllib.parse
 from typing import Any, Callable, Optional, Protocol
 
 import websockets
+import websockets.exceptions
 
 from cortex_core.contracts import local_pb2 as lp
 from cortex_core.link import gps, identity, provision
@@ -53,6 +55,34 @@ def canonical(args: dict) -> str:
 def sign(secret: bytes, nonce: str, rid: int, op: str, args: dict) -> str:
     msg = f"{nonce}|{rid}|{op}|{canonical(args)}".encode()
     return base64.b64encode(hmac.new(secret, msg, hashlib.sha256).digest()).decode()
+
+
+def beacon_dests(dest: str, nics: list, windows: bool) -> list[str]:
+    """Where the beacon goes. 255.255.255.255 leaves by one adapter only; the board pins the cable's with
+    SO_BINDTODEVICE, Windows (the PC simulator) cannot, so there it also goes to each adapter's own broadcast address."""
+    out = [dest]
+    if windows and dest == "255.255.255.255":
+        import ipaddress
+        for ip, mask in nics:
+            try:
+                net = ipaddress.ip_network(f"{ip}/{mask}", strict=False)
+            except ValueError:
+                continue
+            if net.is_loopback or net.is_link_local or net.prefixlen >= 31:
+                continue
+            b = str(net.broadcast_address)
+            if b not in out:
+                out.append(b)
+    return out
+
+
+def _local_nics() -> list:
+    try:
+        import psutil
+        return [(a.address, a.netmask) for addrs in psutil.net_if_addrs().values() for a in addrs
+                if a.family == socket.AF_INET and a.netmask]
+    except Exception:  # noqa: BLE001 - no psutil: the plain broadcast still goes out
+        return []
 
 
 class PhoneLink:
@@ -263,10 +293,13 @@ class PhoneLink:
         nonce = base64.b64encode(secrets.token_bytes(16)).decode()
         state: dict = {}
         await ws.send(json.dumps(self.hello(nonce)))
-        async for raw in ws:
-            if isinstance(raw, bytes) or len(raw) > 1 << 20:
-                continue
-            await ws.send(json.dumps(await asyncio.to_thread(self.handle, raw, nonce, state)))
+        try:
+            async for raw in ws:
+                if isinstance(raw, bytes) or len(raw) > 1 << 20:
+                    continue
+                await ws.send(json.dumps(await asyncio.to_thread(self.handle, raw, nonce, state)))
+        except websockets.exceptions.ConnectionClosed:
+            pass  # the phone went away without a close frame (app in the background, Wi-Fi dropped): not an error
 
     async def _beacon(self, stop: asyncio.Event, port: int, beacon_port: int, dest: str) -> None:
         # No secrets in the beacon: only "a Cortex box is here, on this port".
@@ -280,13 +313,15 @@ class PhoneLink:
             except (OSError, AttributeError):
                 log.warning("could not pin the beacon to %s", iface)
         sock.settimeout(1)
+        dests = beacon_dests(dest, _local_nics() if sys.platform == "win32" else [], sys.platform == "win32")
         loop = asyncio.get_running_loop()
         try:
             while not stop.is_set():
-                try:
-                    await loop.run_in_executor(None, sock.sendto, payload, (dest, beacon_port))
-                except OSError:
-                    pass  # no network yet (cable out); try again
+                for d in dests:
+                    try:
+                        await loop.run_in_executor(None, sock.sendto, payload, (d, beacon_port))
+                    except OSError:
+                        pass  # no network yet (cable out) or an adapter that is down; try again
                 try:
                     await asyncio.wait_for(stop.wait(), 2)
                 except asyncio.TimeoutError:

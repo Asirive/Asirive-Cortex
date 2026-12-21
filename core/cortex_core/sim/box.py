@@ -48,6 +48,7 @@ class BoxConfig:
     beacon_dest: str = "255.255.255.255"
     claim_code: str = ""                   # the code printed for the box: lets the app claim it (needs the gateway)
     safety: bool = True
+    gateway: bool = False                  # dial the fleet gateway once the app has paired the box (the board always does)
     ready_say: bool = True
     extra: dict = field(default_factory=dict)
 
@@ -97,6 +98,7 @@ class SimHooks:
 class SimBox:
     def __init__(self, cfg: BoxConfig, engine=None, speaker: Optional[Speaker] = None):
         self.cfg = cfg
+        self._t0 = time.monotonic()
         self.engine = engine
         self.speaker = speaker
         self.power = S.SimPower()
@@ -178,6 +180,8 @@ class SimBox:
         self._spawn("host", lambda: self.host.run(self.problems if c.ready_say else [], self.stop_event))
         if c.safety:
             self._spawn("safety", self._run_safety)
+        if c.gateway:
+            self._spawn("gateway", self._run_gateway)
         self._spawn("power", self._run_power)
         if c.phone_port:
             self._spawn("phone", self._run_phone)
@@ -217,6 +221,37 @@ class SimBox:
             now = time.monotonic()
             self.power.step(now - last)
             last = now
+
+    def heartbeat(self):
+        """What the box tells the gateway every few seconds, from the simulated hardware (the board's is a placeholder)."""
+        from cortex_core.contracts.gen.cortex.v1 import session_pb2 as pb
+        s = self.status()
+        pw = s.get("power") or {}
+        degraded = (s.get("safety") or {}).get("degraded")
+        return pb.Heartbeat(
+            battery_pct=int(round(pw.get("battery_pct", 0))), charging=bool(pw.get("charging")),
+            safety=pb.SafetyState.SAFETY_STATE_OK if degraded is False else pb.SafetyState.SAFETY_STATE_DEGRADED,
+            brain=pb.BrainMode.BRAIN_MODE_LOCAL if s.get("brain") else pb.BrainMode.BRAIN_MODE_NONE,
+            link=pb.LinkKind.LINK_KIND_USB_TETHER, uptime_s=int(time.monotonic() - self._t0),
+            soc_temp_c=float(pw.get("temp_c", 0.0)), mic_muted=bool(s.get("mic_muted")), firmware_version="sim")
+
+    def _run_gateway(self) -> None:
+        from cortex_core.link import gateway_loop
+        from cortex_core.link.session import DeviceInfo
+        loop = asyncio.new_event_loop()
+        stop = asyncio.Event()
+
+        async def main() -> None:
+            async def watch() -> None:
+                while not self.stop_event.is_set():
+                    await asyncio.sleep(0.2)
+                stop.set()
+            w = asyncio.create_task(watch())
+            try:
+                await gateway_loop.run(self.identity_dir, stop, self.heartbeat, DeviceInfo(firmware="sim", hardware="pc-sim"))
+            finally:
+                w.cancel()
+        loop.run_until_complete(main())
 
     def _run_phone(self) -> None:
         import socket

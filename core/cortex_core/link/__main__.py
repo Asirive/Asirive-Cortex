@@ -11,11 +11,9 @@ import signal
 from pathlib import Path
 
 from cortex_core.contracts.gen.cortex.v1 import session_pb2
-from cortex_core.link import gps, identity, provision
-from cortex_core.link.cmdverify import CommandVerifier
+from cortex_core.link import gateway_loop, gps
 from cortex_core.link.owner_control import OwnerControl
 from cortex_core.link.phone_link import FileControls, PhoneLink, RuntimeHooks
-from cortex_core.link.session import DeviceInfo, GatewayClient, Handlers
 
 log = logging.getLogger("cortex.link")
 STATE_DIR = os.environ.get("CORTEX_STATE_DIR", "/var/lib/cortex/identity")
@@ -68,26 +66,7 @@ async def serve(hb: Path, stop: asyncio.Event) -> None:
         log.exception("memory store unavailable: the app cannot edit items")
     phone_task = asyncio.create_task(phone.serve(stop=stop))  # answers the app even while unpaired
     phone_task.add_done_callback(lambda t: t.cancelled() or t.exception() is None or log.error("phone link stopped: %r", t.exception()))
-    client = None
-    task = None
-    while not stop.is_set():
-        p = provision.load(STATE_DIR)
-        if p is None:
-            await asyncio.sleep(2)  # not paired yet
-            continue
-        try:
-            provision.renew_if_due(p)
-        except Exception as e:
-            log.warning("certificate renewal failed: %s", e)
-        verifier = None
-        if p.command_public_key_hex and os.environ.get("CORTEX_ALPHA_BUILD") == "1":  # production builds never accept commands
-            verifier = CommandVerifier(bytes.fromhex(p.command_public_key_hex), p.device_id)
-        client = GatewayClient(p.gateway_ws_url, p.device_id, p.token, identity.ssl_context(p.key_path, p.cert_path, p.server_ca_path),
-                               DeviceInfo(), Handlers(telemetry=telemetry), verifier=verifier)
-        task = asyncio.create_task(client.run_forever())
-        await stop.wait()
-        client.stop()
-        task.cancel()
+    await gateway_loop.run(STATE_DIR, stop, telemetry)
     beater.cancel()
     try:
         await phone_task

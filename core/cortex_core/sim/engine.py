@@ -102,6 +102,7 @@ class SimEngine:
         self._utt_start_t = 0.0
         self._talking = False
         self._mute_until = 0.0
+        self._last_user_voice = float("-inf")
         self._barged = False
         self._voice_now = False                # the running/last answer was a spoken question's
         self._t_open = time.monotonic()
@@ -240,14 +241,16 @@ class SimEngine:
             out.append(t)
         return "".join(reversed(out))
 
-    def _turn_prompt(self, question: Optional[str], audio: bool, with_view: bool = True) -> tuple[str, list[str], str]:
+    def _turn_prompt(self, question: Optional[str], audio: bool, with_view: bool = True,
+                     state: bool = True) -> tuple[str, list[str], str]:
         """(prompt, media, user turn text) for a new question; question None + audio = a spoken one."""
         media: list[str] = []
         user = "<|im_start|>user\n"
         if with_view and self._view is not None:
             user += self.marker + "\n"
             media.append(base64.b64encode(self._view["jpeg"]).decode())
-        user += self._state_prefix()
+        if state:
+            user += self._state_prefix()
         if audio:
             user += self.marker
         else:
@@ -467,7 +470,7 @@ class SimEngine:
                 return -1
 
             def work() -> None:
-                prompt, media, turn = self._turn_prompt(text, audio=False)
+                prompt, media, turn = self._turn_prompt(text, audio=False, state=False)  # as lm.cpp peek
                 prompt = self._system() + turn + OPEN  # no history: the scan is about the view alone
                 self._generate(prompt, media, turn, voice=False, kind="peek", max_tokens=max_tokens or 60,
                                t_ref=time.monotonic(), ban_tool=True)
@@ -555,6 +558,8 @@ class SimEngine:
             self._utt.clear()
             return
         evs = list(self.vad.feed(a))
+        if self.vad.speech_ms > 0:
+            self._last_user_voice = time.monotonic()
         for ev in evs:
             if ev[0] == "start":
                 self._utt = list(self._preroll)
@@ -574,6 +579,10 @@ class SimEngine:
             elif ev[0] == "drop":  # too short to be a question (a click, a cough)
                 self._utt = []
                 self._emit({"type": "speech_end", "at_ms": ev[1], "speech_ms": 0, "dropped": True})
+
+    def user_active(self, within_s: float = 1.5) -> bool:
+        """The user is speaking, or stopped less than within_s ago: Cortex should not start a repeated cue now."""
+        return time.monotonic() - self._last_user_voice < within_s
 
     def _on_speech_start(self, at_ms: int) -> None:
         self._barged = False  # barge-in is decided in push_audio once the speech has lasted barge_in_ms

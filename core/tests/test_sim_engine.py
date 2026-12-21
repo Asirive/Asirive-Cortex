@@ -164,6 +164,17 @@ def test_peek_is_silent_and_leaves_no_history(eng_with):
     assert "what is here" not in eng._history()
 
 
+def test_peek_has_no_state_line_like_the_box(eng_with):
+    """lm.cpp peek sends only the question after the view. With "guiding=door" in front, the model says it sees a door
+    on photos that have none (9/20 against 1/20 without, LFM3-Omni-2B, 2026-12-11)."""
+    srv, eng = eng_with(lambda b: ["SEEN: no"])
+    with_view(eng)
+    eng.set_state("mode=INDOOR_NAV; guiding=door")
+    drain(eng.peek("is there a door"))
+    assert "guiding" not in srv.prompt_of()
+    assert f"<|im_start|>user\n{MARKER}\nis there a door<|im_end|>" in srv.prompt_of()
+
+
 def test_peek_is_cut_by_an_ask(eng_with):
     srv, eng = eng_with(lambda b: ["w"] * 50, delay=0.05)
     with_view(eng)
@@ -228,10 +239,12 @@ def test_voice_question_end_to_end(eng_with):
     assert all(e.get("voice") for e in evs if e["type"] in ("token", "done"))
     done = evs[-1]
     assert done["speech_ms"] > 500 and "end_to_first_ms" in done
-    media = srv.media_of()
+    # the answer request; the transcript (display only) is a second, audio-only request that can land last
+    i = next(i for i in range(len(srv.requests)) if "<|im_start|>assistant" in srv.prompt_of(i)
+             and srv.prompt_of(i).count(MARKER) == 2)
+    media = srv.media_of(i)
     assert len(media) == 2  # the view, then the spoken question
     assert base64.b64decode(media[1])[:4] == b"RIFF"
-    assert srv.prompt_of().count(MARKER) == 2
     assert "[spoken]" in eng._hist[-1]
 
 
@@ -292,3 +305,16 @@ def test_server_gone_gives_an_error_event(eng_with):
     out = drain(eng.ask("q"))
     assert out[0]["type"] == "error" and "llama-server" in out[0]["what"]
     assert drain(eng.ask("again"))[0]["type"] == "error"  # not stuck busy after the failure
+
+
+def test_user_active_is_true_while_speech_goes_on_and_just_after(engine_factory=None):
+    pytest.importorskip("numpy")
+    import numpy as np
+    from cortex_core.sim.engine import SimEngine
+    e = SimEngine.__new__(SimEngine)
+    e._last_user_voice = 0.0
+    assert not e.user_active()
+    e._last_user_voice = time.monotonic()
+    assert e.user_active()
+    e._last_user_voice = time.monotonic() - 5
+    assert not e.user_active(within_s=1.5)

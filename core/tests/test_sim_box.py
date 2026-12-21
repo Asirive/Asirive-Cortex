@@ -174,3 +174,20 @@ def test_brain_runs_tool_calls_on_the_sim_engine(tmp_path):
         assert "<tool_response>" in srv.prompt_of(-1)
         assert "search_places" in str(list(b.session.state.tools))
     srv.close()
+
+
+def test_the_heartbeat_to_the_gateway_reports_the_simulated_box_not_a_placeholder(box):
+    from cortex_core.contracts.gen.cortex.v1 import session_pb2 as pb
+    hb = box.heartbeat()
+    s = box.status()
+    assert hb.battery_pct == round(s["power"]["battery_pct"]) and hb.charging == s["power"]["charging"]
+    assert abs(hb.soc_temp_c - s["power"]["temp_c"]) < 0.1
+    assert hb.safety == pb.SafetyState.SAFETY_STATE_OK and hb.brain == pb.BrainMode.BRAIN_MODE_LOCAL
+    assert hb.mic_muted is False and hb.firmware_version == "sim"
+    open(box.cfg.path("run", "mic.muted"), "w").close()
+    assert box.heartbeat().mic_muted is True
+
+
+def test_the_gateway_service_runs_only_when_asked(tmp_path):
+    cfg = BoxConfig(home=tmp_path / "b", phone_port=-1, speaker="none")
+    assert cfg.gateway is False

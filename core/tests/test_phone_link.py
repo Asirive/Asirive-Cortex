@@ -260,3 +260,40 @@ def test_fit_op_reads_and_sets_the_eye_height(tmp_path):
     assert link.handle(req(21, "fit", {"action": "get"}, SECRET), "n", st)["eye_height_m"] == 1.48
     link.fit_path = None
     assert link.handle(req(22, "fit", {"action": "get"}, SECRET), "n", st)["error"] == "fit not available"
+
+
+def test_beacon_on_windows_goes_to_every_adapters_broadcast_not_just_the_default_one():
+    # Windows has no SO_BINDTODEVICE, and 255.255.255.255 leaves by one adapter only (here VirtualBox's), so the phone on
+    # Wi-Fi never hears the box.
+    nics = [("192.168.56.1", "255.255.255.0"), ("192.168.0.21", "255.255.255.0"), ("127.0.0.1", "255.0.0.0"),
+            ("169.254.3.4", "255.255.0.0"), ("10.1.2.3", "255.255.254.0")]
+    assert pl.beacon_dests("255.255.255.255", nics, windows=True) == [
+        "255.255.255.255", "192.168.56.255", "192.168.0.255", "10.1.3.255"]
+    assert pl.beacon_dests("255.255.255.255", nics, windows=False) == ["255.255.255.255"]   # the board pins the cable
+    assert pl.beacon_dests("127.0.0.1", nics, windows=True) == ["127.0.0.1"]                # a test's own destination
+
+
+def test_a_phone_that_vanishes_without_a_close_frame_is_a_quiet_disconnect(tmp_path):
+    # the app going to the background or Wi-Fi dropping ends the socket abruptly; that is not a server error
+    import websockets.exceptions
+
+    class Gone:
+        def __init__(self):
+            self.sent = []
+
+        async def send(self, m):
+            self.sent.append(m)
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            raise websockets.exceptions.ConnectionClosedError(None, None)
+
+    async def go():
+        link, _ = mk(tmp_path)
+        ws = Gone()
+        await link._conn(ws)           # must return, not raise
+        return ws
+    ws = asyncio.run(go())
+    assert len(ws.sent) == 1 and "hello" in ws.sent[0]

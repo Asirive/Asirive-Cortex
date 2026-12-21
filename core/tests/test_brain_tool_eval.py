@@ -225,3 +225,12 @@ def test_engine_rule_takes_a_system_prompt_to_try():
     finally:
         srv.shutdown()
     assert seen[0].startswith("<|im_start|>system\nMY PROMPT\n\n<tools>\n")
+
+
+def test_a_case_can_accept_several_tools():
+    case = {"q": "Did you find it?", "expect": "guide_to", "accept": ["guide_to", "start_navigation", "search_places"]}
+    call = "<tool_call>\n<function=start_navigation>\n</function>\n</tool_call>"
+    assert E.score(case, call)["tool_ok"]
+    cam = "<tool_call>\n<function=camera>\n<parameter=on>\ntrue\n</parameter>\n</function>\n</tool_call>"
+    assert not E.score(case, cam)["tool_ok"]
+    assert not E.score({"q": "Thanks", "expect": None}, call)["tool_ok"]

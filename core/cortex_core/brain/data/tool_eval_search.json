@@ -1,0 +1,223 @@
+{
+ "note": "Sentences said during a guided search (mode INDOOR_NAV, guiding=...): chit-chat must make no call; status questions may call any of the search tools (the brain answers them from the search); stop must stop. Dev set: tune on it. Holdout: judge a finished change once. TYPED text only. On 2026-12-21 a state-line hint that made chit-chat 12/12 here (7/12 before) made the model call stop_navigation on spoken chit-chat in the real-audio bench runs, so it was not adopted: judge any change on audio (python -m cortex_core.sim.bench), not on this set alone.",
+ "cases": [
+  {
+   "q": "Thank you.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view ahead",
+   "expect": null
+  },
+  {
+   "q": "Thank you, thank you.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door not in view",
+   "expect": null
+  },
+  {
+   "q": "Okay.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view to your left",
+   "expect": null
+  },
+  {
+   "q": "Okay, okay.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=bed; bed in view to your right",
+   "expect": null
+  },
+  {
+   "q": "Yes.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=bed; bed not in view",
+   "expect": null
+  },
+  {
+   "q": "Oh, on my left, okay, okay. I'm gonna go to the door.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=chair; chair in view ahead",
+   "expect": null
+  },
+  {
+   "q": "Okay, I'm back in the same position.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view ahead",
+   "expect": null
+  },
+  {
+   "q": "I just came back from my work.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door not in view",
+   "expect": null
+  },
+  {
+   "q": "Alright, I'll walk forward.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view to your left",
+   "expect": null
+  },
+  {
+   "q": "Hmm, let me try again.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=bed; bed in view to your right",
+   "expect": null
+  },
+  {
+   "q": "Okay, I can see, yeah, okay.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=bed; bed not in view",
+   "expect": null
+  },
+  {
+   "q": "Cool, thanks.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=chair; chair in view ahead",
+   "expect": null
+  },
+  {
+   "q": "Did you find the door?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view ahead",
+   "expect": "guide_to",
+   "accept": [
+    "guide_to",
+    "start_navigation",
+    "search_places",
+    "search_memory",
+    "nav_status"
+   ]
+  },
+  {
+   "q": "Can you find the door? It's not on my left or my right.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door not in view",
+   "expect": "guide_to",
+   "accept": [
+    "guide_to",
+    "start_navigation",
+    "search_places",
+    "search_memory",
+    "nav_status"
+   ]
+  },
+  {
+   "q": "Is it on my left or my right?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view to your left",
+   "expect": "guide_to",
+   "accept": [
+    "guide_to",
+    "start_navigation",
+    "search_places",
+    "search_memory",
+    "nav_status"
+   ]
+  },
+  {
+   "q": "Am I close to it?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=bed; bed in view to your right",
+   "expect": "guide_to",
+   "accept": [
+    "guide_to",
+    "start_navigation",
+    "search_places",
+    "search_memory",
+    "nav_status"
+   ]
+  },
+  {
+   "q": "Am I at the door now?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=bed; bed not in view",
+   "expect": "guide_to",
+   "accept": [
+    "guide_to",
+    "start_navigation",
+    "search_places",
+    "search_memory",
+    "nav_status"
+   ]
+  },
+  {
+   "q": "Can you still see it?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=chair; chair in view ahead",
+   "expect": "guide_to",
+   "accept": [
+    "guide_to",
+    "start_navigation",
+    "search_places",
+    "search_memory",
+    "nav_status"
+   ]
+  },
+  {
+   "q": "Do I turn left or right?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view ahead",
+   "expect": "guide_to",
+   "accept": [
+    "guide_to",
+    "start_navigation",
+    "search_places",
+    "search_memory",
+    "nav_status"
+   ]
+  },
+  {
+   "q": "How many steps more?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door not in view",
+   "expect": "guide_to",
+   "accept": [
+    "guide_to",
+    "start_navigation",
+    "search_places",
+    "search_memory",
+    "nav_status"
+   ]
+  },
+  {
+   "q": "Stop.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view to your left",
+   "expect": "stop_navigation",
+   "accept": [
+    "stop_navigation",
+    "set_mode"
+   ]
+  },
+  {
+   "q": "Forget it, stop looking.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=bed; bed in view to your right",
+   "expect": "stop_navigation",
+   "accept": [
+    "stop_navigation",
+    "set_mode"
+   ]
+  },
+  {
+   "q": "Cancel, never mind.",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=bed; bed not in view",
+   "expect": "stop_navigation",
+   "accept": [
+    "stop_navigation",
+    "set_mode"
+   ]
+  },
+  {
+   "q": "Is that a handle in front of me?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=chair; chair in view ahead",
+   "expect": "read_text_or_identify"
+  },
+  {
+   "q": "What is in front of me?",
+   "mode": "INDOOR_NAV",
+   "nav": "guiding=door; door in view ahead",
+   "expect": "read_text_or_identify"
+  }
+ ]
+}
